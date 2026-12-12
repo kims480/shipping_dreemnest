@@ -60,7 +60,7 @@ export class IdentityController {
   @Roles(UserRole.ADMIN)
   updateUser(
     @Param('id') id: string,
-    @Body() body: { fullName?: string; role?: string; zoneId?: string | null; active?: boolean },
+    @Body() body: { fullName?: string; role?: string; zoneId?: string | null; active?: boolean; password?: string },
   ) {
     return this.identityService.updateUser(id, body).then(toPublic);
   }

@@ -312,6 +312,61 @@ function AddUserModal({ zones, onClose, onCreated }: { zones: Zone[]; onClose: (
   );
 }
 
+function EditUserModal({ user, zones, onClose, onSaved }: { user: User; zones: Zone[]; onClose: () => void; onSaved: () => void }) {
+  const { tx, v } = useLocale();
+  const [form, setForm] = useState({ fullName: user.fullName, role: user.role, zoneId: user.zoneId ?? '', password: '' });
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const f = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((p) => ({ ...p, [k]: e.target.value }));
+  const ROLES: UserRole[] = ['admin', 'dispatch', 'dfp', 'merchant', 'warehouse', 'driver'];
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); setLoading(true); setErr(null);
+    try {
+      await api.updateUser(user.id, {
+        fullName: form.fullName,
+        role: form.role,
+        zoneId: form.zoneId || null,
+        ...(form.password ? { password: form.password } : {}),
+      });
+      onSaved(); onClose();
+    }
+    catch (e) { setErr(e instanceof Error ? e.message : tx('Failed', 'فشلت العملية', 'ناکام')); }
+    finally { setLoading(false); }
+  }
+
+  return (
+    <Dialog open onClose={onClose} maxWidth="xs" fullWidth slotProps={{ paper: { sx: { borderRadius: '20px' } } }}>
+      <DialogTitle sx={{ fontWeight: 700 }}>{tx('Edit user', 'تعديل المستخدم', 'صارف میں ترمیم')}</DialogTitle>
+      <DialogContent>
+        <Stack component="form" id="edit-user-form" onSubmit={submit} spacing={2} sx={{ pt: 1 }}>
+          <TextField label={tx('Email', 'البريد الإلكتروني', 'ای میل')} value={user.email} size="small" disabled />
+          <TextField label={tx('Full name', 'الاسم الكامل', 'پورا نام')} value={form.fullName} onChange={f('fullName')} required size="small" />
+          <TextField select label={tx('Role', 'الدور', 'کردار')} value={form.role} onChange={f('role')} size="small">
+            {ROLES.map((r) => <MenuItem key={r} value={r}>{tx(r.charAt(0).toUpperCase() + r.slice(1), v(r))}</MenuItem>)}
+          </TextField>
+          {(form.role === 'dfp' || form.role === 'dispatch') && (
+            <TextField select label={tx('Zone (optional)', 'المنطقة (اختياري)', 'زون (اختیاری)')} value={form.zoneId} onChange={f('zoneId')} size="small">
+              <MenuItem value="">{tx('— No zone —', '— بدون منطقة —', '— کوئی زون نہیں —')}</MenuItem>
+              {zones.map((z) => <MenuItem key={z.id} value={z.id}>{v(z.name)}</MenuItem>)}
+            </TextField>
+          )}
+          <TextField
+            label={tx('New password (optional)', 'كلمة مرور جديدة (اختياري)', 'نیا پاس ورڈ (اختیاری)')}
+            type="password" value={form.password} onChange={f('password')} size="small" autoComplete="new-password"
+            helperText={tx('Leave empty to keep the current password', 'اتركها فارغة للإبقاء على كلمة المرور الحالية', 'موجودہ پاس ورڈ رکھنے کے لیے خالی چھوڑ دیں')}
+          />
+          {err && <Alert severity="error">{err}</Alert>}
+        </Stack>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 3, gap: 1 }}>
+        <Button variant="outline" onClick={onClose}>{tx('Cancel', 'إلغاء', 'منسوخ کریں')}</Button>
+        <Button variant="primary" type="submit" form="edit-user-form" disabled={loading}>{loading ? tx('Saving…', 'جارٍ الحفظ…', 'محفوظ ہو رہا ہے…') : tx('Save', 'حفظ', 'محفوظ کریں')}</Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
 const USER_CSV_HEADERS = ['fullName', 'email', 'role', 'zoneId'];
 
 function UsersTab({ zones, onRefresh }: { zones: Zone[]; onRefresh: () => void }) {
@@ -319,6 +374,7 @@ function UsersTab({ zones, onRefresh }: { zones: Zone[]; onRefresh: () => void }
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [importProgress, setImportProgress] = useState<{ total: number; done: number | null } | null>(null);
@@ -363,6 +419,7 @@ function UsersTab({ zones, onRefresh }: { zones: Zone[]; onRefresh: () => void }
   return (
     <div>
       {showAdd && <AddUserModal zones={zones} onClose={() => setShowAdd(false)} onCreated={load} />}
+      {editingUser && <EditUserModal user={editingUser} zones={zones} onClose={() => setEditingUser(null)} onSaved={load} />}
       {importProgress && <ImportProgressModal total={importProgress.total} done={importProgress.done} onClose={() => setImportProgress(null)} />}
       {importResult && <ImportResultToast result={importResult} onDismiss={() => setImportResult(null)} />}
       <Box sx={{ mb: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
@@ -379,7 +436,7 @@ function UsersTab({ zones, onRefresh }: { zones: Zone[]; onRefresh: () => void }
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  {[t('label.name'), t('label.email'), t('label.role'), t('label.zone'), t('label.status')].map((h) => (
+                  {[t('label.name'), t('label.email'), t('label.role'), t('label.zone'), t('label.status'), ''].map((h) => (
                     <TableCell key={h} sx={{ fontWeight: 600, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'text.secondary', borderBottom: '2px solid #ddd6e8' }}>{h}</TableCell>
                   ))}
                 </TableRow>
@@ -398,6 +455,9 @@ function UsersTab({ zones, onRefresh }: { zones: Zone[]; onRefresh: () => void }
                         color={u.active ? 'success' : 'error'} variant="outlined"
                         sx={{ fontWeight: 600, cursor: 'pointer' }}
                       />
+                    </TableCell>
+                    <TableCell>
+                      <Button variant="ghost" className="text-xs px-2 py-1" onClick={() => setEditingUser(u)}>{t('action.edit')}</Button>
                     </TableCell>
                   </TableRow>
                 ))}

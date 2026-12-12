@@ -32,6 +32,8 @@ export function Button({ variant = 'primary', className, children, disabled, onC
       size="small"
       className={className}
       sx={{ fontWeight: 600, textTransform: 'none', borderRadius: '10px' }}
+      // Forward the rest (e.g. form="…" for submit buttons placed outside their <form> in dialogs).
+      {...(rest as Record<string, unknown>)}
     >
       {children}
     </MuiButton>
