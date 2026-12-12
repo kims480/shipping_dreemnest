@@ -71,9 +71,27 @@ export interface ApiWorkOrder {
   slaDeadline: string;
   slaBreached: boolean;
   assignedDfpId: string | null;
+  assignedDriverId?: string | null;
   endCustomer: ApiEndCustomer;
   deliveryAddress: ApiAddress;
   stages: ApiStage[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Shape returned by the public tracking endpoint. */
+export interface ApiTrackedOrder {
+  id: string;
+  reference: string;
+  type: ApiWorkOrderType;
+  status: ApiWorkOrderStatus;
+  merchantName: string;
+  currentStage: ApiStageName | null;
+  slaDeadline: string;
+  slaBreached: boolean;
+  stages: ApiStage[];
+  endCustomer: { fullName: string; phone: string };
+  deliveryAddress: { addressLine: string; city: string };
   createdAt: string;
   updatedAt: string;
 }
@@ -95,6 +113,16 @@ export const backendApi = {
   workOrder: (token: string, id: string) =>
     apiRequest<ApiWorkOrder>(`/work-orders/${encodeURIComponent(id)}`, { token }),
 
+  /** Public tracking by exact reference (no login); recipient details are masked by the server. */
+  track: (reference: string) =>
+    apiRequest<ApiTrackedOrder>(`/work-orders/track/${encodeURIComponent(reference.trim())}`),
+
+  /** DFP sign-off: records who received it, satisfaction and remarks. */
+  confirmDelivery: (
+    token: string,
+    body: { workOrderId: string; signedByName: string; satisfactionAnswers?: Record<string, string | number | boolean>; remarks?: string }
+  ) => apiRequest<{ id: string }>("/fulfillment/delivery-confirmations", { method: "POST", body, token }),
+
   advanceStage: (token: string, id: string) =>
     apiRequest<ApiWorkOrder>(`/work-orders/${encodeURIComponent(id)}/advance`, {
       method: "PATCH",
@@ -103,7 +131,7 @@ export const backendApi = {
 };
 
 /** Stages in the order they happened, as the backend's advance logic orders them. */
-export function orderedStages(wo: ApiWorkOrder): ApiStage[] {
+export function orderedStages(wo: Pick<ApiWorkOrder, "stages">): ApiStage[] {
   return [...(wo.stages ?? [])].sort(
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
   );
@@ -136,3 +164,17 @@ export function slaRemaining(wo: ApiWorkOrder, now = Date.now()): { hours: numbe
   const abs = Math.abs(ms);
   return { hours: Math.floor(abs / 3_600_000), minutes: Math.floor((abs % 3_600_000) / 60_000), overdue: ms <= 0 };
 }
+
+export const staffApi = {
+  /** Active users with the driver role, for assigning work orders. */
+  drivers: (token: string) =>
+    apiRequest<ApiUser[]>("/auth/users", { token, query: { role: "driver" } }).then((u) =>
+      u.filter((d) => (d as ApiUser & { active?: boolean }).active !== false)
+    ),
+  assignDriver: (token: string, id: string, driverId: string | null) =>
+    apiRequest<ApiWorkOrder>(`/work-orders/${encodeURIComponent(id)}/assign-driver`, {
+      method: "PATCH",
+      token,
+      body: { driverId },
+    }),
+};

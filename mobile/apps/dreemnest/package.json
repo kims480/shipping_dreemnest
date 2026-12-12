@@ -1,5 +1,5 @@
 {
-  "name": "@dreem-nest/driver",
+  "name": "@dreem-nest/app",
   "version": "0.1.0",
   "private": true,
   "main": "expo-router/entry",
@@ -33,5 +33,6 @@
     "@babel/core": "^7.24.0",
     "@types/react": "~18.2.79",
     "typescript": "~5.3.3"
-  }
+  },
+  "description": "Dreem Nest mobile app: customer tracking, plus driver and DFP screens after login."
 }

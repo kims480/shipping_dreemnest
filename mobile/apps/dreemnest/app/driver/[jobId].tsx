@@ -3,9 +3,10 @@ import { ActivityIndicator, Alert, Linking, Platform, View } from "react-native"
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Button, Card, ScreenLayout, SlaCountdownChip, Text, WorkOrderTypeChip, useTheme } from "@dreem-nest/shared-ui";
-import { backendApi, isOpen, nextStage, orderedStages, slaState, type ApiWorkOrder } from "@dreem-nest/api-client";
+import { backendApi, isOpen, nextStage, slaState, type ApiWorkOrder } from "@dreem-nest/api-client";
 import { useSession } from "@/session";
 import { slaLabel } from "@/sla";
+import { StageList } from "@/StageList";
 
 function mapsUrl(wo: ApiWorkOrder): string {
   const a = wo.deliveryAddress;
@@ -71,7 +72,6 @@ export default function JobDetailScreen(): React.JSX.Element {
   }
 
   const upcoming = nextStage(job);
-  const stages = orderedStages(job);
   const open = isOpen(job);
 
   return (
@@ -112,20 +112,7 @@ export default function JobDetailScreen(): React.JSX.Element {
 
       <Card style={{ gap: theme.spacing.xs }}>
         <Text variant="bodyStrong">{t("live.progress")}</Text>
-        {stages.map((s) => {
-          const done = !!s.completedAt || (job.currentStage === "delivered" && s.name === "delivered");
-          const current = s.name === job.currentStage && !done;
-          return (
-            <Text
-              key={s.id}
-              variant={current ? "bodyStrong" : "body"}
-              color={done ? theme.colors.textSecondary : current ? theme.colors.primary : undefined}
-            >
-              {done ? "✓ " : current ? "● " : "○ "}
-              {t(`stage.${s.name}`)}
-            </Text>
-          );
-        })}
+        <StageList stages={job.stages} currentStage={job.currentStage} />
       </Card>
 
       {open ? (

@@ -1,9 +1,10 @@
 name: Mobile Android build
 
-# Builds installable Android APKs for the three Expo apps in mobile/.
-# - Every PR that touches mobile/ type-checks and builds all three APKs,
-#   uploaded as workflow artifacts (Actions run page → Artifacts).
-# - Every push to master (or a manual run on master) also publishes the APKs as a
+# Builds the single Dreem Nest Android app (mobile/apps/dreemnest): customer
+# tracking by default, driver and DFP screens after staff login.
+# - Every PR that touches mobile/ type-checks and builds the APK, uploaded as a
+#   workflow artifact (Actions run page → Artifacts).
+# - Every push to master (or a manual run on master) also publishes the APK as a
 #   GitHub Release marked "Latest", so phones can install from
 #   https://github.com/<owner>/<repo>/releases/latest with one tap.
 # - Pushing a tag like `mobile-v1.0.0` publishes a named release the same way.
@@ -45,13 +46,11 @@ jobs:
     needs: typecheck
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        app: [driver, dfp, end-customer]
     env:
       EXPO_PUBLIC_API_URL: https://dreemnest.dandywaves.com/api
       NODE_ENV: production
+      # Android versionCode: goes up every run so a new APK installs over the old one.
+      BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -68,24 +67,25 @@ jobs:
       - run: npm ci
 
       - name: Generate native Android project
-        working-directory: mobile/apps/${{ matrix.app }}
+        working-directory: mobile/apps/dreemnest
         run: npx expo prebuild --platform android --no-install --clean
 
       - name: Build release APK
-        working-directory: mobile/apps/${{ matrix.app }}/android
+        working-directory: mobile/apps/dreemnest/android
         run: ./gradlew assembleRelease --no-daemon -Dorg.gradle.jvmargs=-Xmx4g
 
-      - name: Rename APK
-        working-directory: mobile/apps/${{ matrix.app }}
+      - name: Rename APK and show its signature
+        working-directory: mobile/apps/dreemnest
         run: |
           mkdir -p ../../../apk
-          cp android/app/build/outputs/apk/release/app-release.apk \
-             ../../../apk/dreemnest-${{ matrix.app }}-${{ github.run_number }}.apk
-          ls -la ../../../apk
+          cp android/app/build/outputs/apk/release/app-release.apk ../../../apk/dreemnest-${{ github.run_number }}.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose --print-certs ../../../apk/dreemnest-${{ github.run_number }}.apk | grep -E "Verified using|Signer #1 certificate (DN|SHA-256)"
+          "$BT/aapt" dump badging ../../../apk/dreemnest-${{ github.run_number }}.apk | grep -E "^package:|sdkVersion|native-code"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: dreemnest-${{ matrix.app }}-apk
+          name: dreemnest-apk
           path: apk/*.apk
           if-no-files-found: error
 
@@ -120,7 +120,7 @@ jobs:
           make_latest: true
           generate_release_notes: true
           body: |
-            Android APKs built from ${{ github.sha }}.
-            On your phone, tap the APK for the app you need (Driver, DFP or End Customer), then Install.
-            Android asks once to allow installing apps from your browser.
+            Dreem Nest Android app, build ${{ github.run_number }} (${{ github.sha }}).
+            On your phone, tap the .apk below, then Install. Android asks once to allow installing apps from your browser.
+            Customers track shipments on the first screen; drivers and DFPs tap "Staff login".
           files: apk/*.apk

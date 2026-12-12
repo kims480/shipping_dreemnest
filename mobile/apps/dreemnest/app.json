@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Dreem Nest",
-    "slug": "dreem-nest-customer",
+    "slug": "dreem-nest",
     "scheme": "dreemnest",
     "version": "0.1.0",
     "orientation": "portrait",
@@ -10,24 +10,26 @@
     "splash": {
       "backgroundColor": "#4B2E6F"
     },
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "sa.dreemnest.customer"
+      "supportsTablet": false,
+      "bundleIdentifier": "sa.dreemnest.app"
     },
     "android": {
-      "package": "sa.dreemnest.customer",
+      "package": "sa.dreemnest.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#4B2E6F"
       }
     },
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ],
     "experiments": {
       "typedRoutes": true
-    },
-    "extra": {
-      "appRole": "END_CUSTOMER"
     }
   }
 }

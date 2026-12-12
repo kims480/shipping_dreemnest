@@ -2,10 +2,17 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import * as SecureStore from "expo-secure-store";
 import i18n, { changeAppLanguage, SUPPORTED_LOCALES } from "@dreem-nest/i18n";
 import type { SupportedLocale } from "@dreem-nest/shared-types";
-import { ApiError, backendApi, type ApiUser } from "@dreem-nest/api-client";
+import { ApiError, backendApi, type ApiUser, type ApiUserRole } from "@dreem-nest/api-client";
 
-const TOKEN_KEY = "dn_driver_token";
-const USER_KEY = "dn_driver_user";
+/** Staff screen each role lands on after login. Merchants have no mobile screens yet. */
+export function homeFor(role: ApiUserRole): "/driver" | "/dfp" | null {
+  if (role === "driver") return "/driver";
+  if (role === "dfp" || role === "admin" || role === "dispatch" || role === "warehouse") return "/dfp";
+  return null;
+}
+
+const TOKEN_KEY = "dn_token";
+const USER_KEY = "dn_user";
 const LANG_KEY = "dn_language";
 
 export type LoginFailure = "credentials" | "network" | "role";
@@ -21,7 +28,7 @@ interface SessionValue {
 
 const SessionContext = createContext<SessionValue | null>(null);
 
-/** Keeps the signed-in driver's JWT and profile in the device's secure storage. */
+/** Keeps the signed-in staff member's JWT and profile in the device's secure storage. */
 export function SessionProvider({ children }: PropsWithChildren): React.JSX.Element {
   const [ready, setReady] = useState(false);
   const [token, setToken] = useState<string | null>(null);
@@ -51,7 +58,7 @@ export function SessionProvider({ children }: PropsWithChildren): React.JSX.Elem
   const signIn = useCallback(async (email: string, password: string): Promise<LoginFailure | null> => {
     try {
       const res = await backendApi.login(email.trim().toLowerCase(), password);
-      if (res.user.role !== "driver" && res.user.role !== "admin") return "role";
+      if (!homeFor(res.user.role)) return "role";
       await SecureStore.setItemAsync(TOKEN_KEY, res.accessToken);
       await SecureStore.setItemAsync(USER_KEY, JSON.stringify(res.user));
       setToken(res.accessToken);
