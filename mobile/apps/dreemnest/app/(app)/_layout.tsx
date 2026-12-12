@@ -2,18 +2,20 @@ import { useEffect } from "react";
 import { Tabs, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { palette, theme } from "@dreem-nest/shared-ui";
 import { useSession } from "@/session";
+import { useAppData } from "@/data";
+import { ink } from "@/ui";
 
 /**
- * Signed-in area. Bottom tabs depend on the role:
- * staff (admin, dispatch, DFP, warehouse): Dashboard · Orders · Team · Settings
- * driver: My jobs · Settings
+ * Signed-in area. Staff: Dashboard · Orders · Problems · Team · More.
+ * Drivers: My jobs · More.
  */
 export default function AppTabs(): React.JSX.Element | null {
   const { t } = useTranslation();
   const { ready, token, user } = useSession();
+  const { problems } = useAppData();
   const driver = user?.role === "driver";
+  const openProblems = problems.filter((p) => p.status !== "resolved").length;
 
   useEffect(() => {
     if (ready && !token) router.replace("/");
@@ -24,24 +26,29 @@ export default function AppTabs(): React.JSX.Element | null {
   const icon =
     (name: keyof typeof Ionicons.glyphMap) =>
     ({ color, focused }: { color: string; focused: boolean }) => (
-      <Ionicons name={(focused ? name : `${String(name)}-outline`) as keyof typeof Ionicons.glyphMap} size={22} color={color} />
+      <Ionicons name={(focused ? name : `${String(name)}-outline`) as keyof typeof Ionicons.glyphMap} size={21} color={color} />
     );
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: theme.colors.primary,
-        tabBarInactiveTintColor: palette.neutral400,
-        tabBarStyle: { height: 62, paddingBottom: 8, paddingTop: 6, borderTopColor: palette.neutral200 },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
+        tabBarActiveTintColor: ink.hero,
+        tabBarInactiveTintColor: ink.faint,
+        tabBarStyle: { height: 58, paddingBottom: 7, paddingTop: 5, borderTopColor: ink.line, backgroundColor: "#fff" },
+        tabBarLabelStyle: { fontSize: 10.5, fontWeight: "700" },
+        tabBarBadgeStyle: { backgroundColor: "#C93A3A", fontSize: 10 },
       }}
     >
       <Tabs.Screen name="dashboard" options={{ title: t("ui.tabDashboard"), tabBarIcon: icon("grid"), href: driver ? null : undefined }} />
       <Tabs.Screen name="orders" options={{ title: t("ui.tabOrders"), tabBarIcon: icon("cube"), href: driver ? null : undefined }} />
+      <Tabs.Screen
+        name="problems"
+        options={{ title: t("ui.problems"), tabBarIcon: icon("alert-circle"), href: driver ? null : undefined, tabBarBadge: openProblems || undefined }}
+      />
       <Tabs.Screen name="jobs" options={{ title: t("ui.tabJobs"), tabBarIcon: icon("car"), href: driver ? undefined : null }} />
       <Tabs.Screen name="team" options={{ title: t("ui.tabTeam"), tabBarIcon: icon("people"), href: driver ? null : undefined }} />
-      <Tabs.Screen name="settings" options={{ title: t("ui.tabSettings"), tabBarIcon: icon("settings") }} />
+      <Tabs.Screen name="more" options={{ title: t("ui.tabMore"), tabBarIcon: icon("menu") }} />
     </Tabs>
   );
 }

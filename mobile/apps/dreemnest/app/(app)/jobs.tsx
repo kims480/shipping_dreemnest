@@ -2,11 +2,11 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Text, palette, useTheme } from "@dreem-nest/shared-ui";
+import { palette } from "@dreem-nest/shared-ui";
 import { isOpen, slaState } from "@dreem-nest/api-client";
 import { useSession } from "@/session";
 import { isToday, sortOrders, useAppData } from "@/data";
-import { Avatar, Empty, FilterChips, Kpi, Screen } from "@/ui";
+import { Avatar, Empty, ErrorNote, FilterChips, Screen, Stat } from "@/ui";
 import { OrderCard } from "@/OrderCard";
 
 type Tab = "active" | "done";
@@ -14,7 +14,6 @@ type Tab = "active" | "done";
 /** Driver home: today's numbers, then assigned jobs (most urgent first) or completed ones. */
 export default function Jobs(): React.JSX.Element {
   const { t } = useTranslation();
-  const theme = useTheme();
   const { user } = useSession();
   const { orders, loading, refreshing, refresh, error } = useAppData();
   const [tab, setTab] = useState<Tab>("active");
@@ -29,7 +28,7 @@ export default function Jobs(): React.JSX.Element {
     <Screen
       title={t("ui.greeting", { name: user?.fullName.split(" ")[0] ?? "" })}
       subtitle={t("role.driver")}
-      right={<Avatar name={user?.fullName ?? ""} />}
+      right={<Avatar name={user?.fullName ?? ""} t="lime" />}
       scroll={false}
       headerExtra={
         <FilterChips
@@ -43,24 +42,20 @@ export default function Jobs(): React.JSX.Element {
       }
     >
       {loading ? (
-        <ActivityIndicator color={theme.colors.primary} size="large" style={{ marginTop: 40 }} />
+        <ActivityIndicator color={palette.purple} size="large" style={{ marginTop: 40 }} />
       ) : (
         <FlatList
           data={list}
           keyExtractor={(o) => o.id}
-          contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 32 }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} colors={[theme.colors.primary]} />}
+          contentContainerStyle={{ padding: 12, gap: 7, paddingBottom: 40 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} colors={[palette.purple]} />}
           ListHeaderComponent={
             <View style={{ gap: 10, marginBottom: 4 }}>
-              {error ? (
-                <Text variant="caption" color={palette.danger}>
-                  {t("live.loadError")}
-                </Text>
-              ) : null}
-              <View style={{ flexDirection: "row", gap: 10 }}>
-                <Kpi icon="cube-outline" value={active.length} label={t("ui.assigned")} tone="purple" />
-                <Kpi icon="alarm-outline" value={late} label={t("ui.kpiLate")} tone="red" />
-                <Kpi icon="checkmark-done-outline" value={doneToday} label={t("ui.doneToday")} tone="green" />
+              {error ? <ErrorNote text={t("live.loadError")} /> : null}
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <Stat icon="cube-outline" value={active.length} label={t("ui.assigned")} t="purple" />
+                <Stat icon="alarm-outline" value={late} label={t("ui.kpiLate")} t="red" />
+                <Stat icon="checkmark-done-outline" value={doneToday} label={t("ui.doneToday")} t="green" />
               </View>
             </View>
           }

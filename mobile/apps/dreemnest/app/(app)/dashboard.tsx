@@ -2,11 +2,11 @@ import { useMemo } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Text, palette, useTheme } from "@dreem-nest/shared-ui";
+import { Text, palette } from "@dreem-nest/shared-ui";
 import { isOpen, slaState } from "@dreem-nest/api-client";
 import { useSession } from "@/session";
 import { isToday, sortOrders, useAppData } from "@/data";
-import { Avatar, BarRow, Empty, Kpi, Panel, Screen } from "@/ui";
+import { Avatar, BarRow, Empty, ErrorNote, HeaderButton, Panel, Screen, Stat, ink } from "@/ui";
 import { OrderCard } from "@/OrderCard";
 
 const STAGE_ORDER = [
@@ -19,12 +19,11 @@ const STAGE_ORDER = [
   "out_for_delivery_to_store",
 ] as const;
 
-/** Executive dashboard: live KPIs, SLA, pipeline, zones, 7-day trend and what needs attention. */
+/** Executive dashboard: hero band, dense KPIs, attention list, pipeline, trend and zones. */
 export default function Dashboard(): React.JSX.Element {
   const { t, i18n } = useTranslation();
-  const theme = useTheme();
   const { user } = useSession();
-  const { orders, drivers, analytics, loading, refreshing, refresh, lastLoaded, error } = useAppData();
+  const { orders, drivers, problems, analytics, loading, refreshing, refresh, lastLoaded, error } = useAppData();
 
   const s = useMemo(() => {
     const open = orders.filter(isOpen);
@@ -33,71 +32,96 @@ export default function Dashboard(): React.JSX.Element {
     const unassigned = open.filter((o) => !o.assignedDriverId);
     const deliveredToday = orders.filter((o) => o.status === "delivered" && isToday(o.updatedAt)).length;
     const byStage = STAGE_ORDER.map((st) => ({ stage: st, n: open.filter((o) => o.currentStage === st).length })).filter((x) => x.n > 0);
-    const attention = sortOrders([...late, ...atRisk.filter((o) => !late.includes(o)), ...unassigned.filter((o) => !late.includes(o) && !atRisk.includes(o))]).slice(0, 4);
-    return { open, late, atRisk, unassigned, deliveredToday, byStage, attention };
+    const seen = new Set<string>();
+    const attention = sortOrders([...late, ...atRisk, ...unassigned]).filter((o) => (seen.has(o.id) ? false : (seen.add(o.id), true))).slice(0, 5);
+    const busyDrivers = new Set(open.map((o) => o.assignedDriverId).filter(Boolean)).size;
+    return { open, late, atRisk, unassigned, deliveredToday, byStage, attention, busyDrivers };
   }, [orders]);
 
+  const openProblems = problems.filter((p) => p.status !== "resolved").length;
   const sla = analytics ? Math.round(analytics.overview.slaComplianceRate) : null;
   const trend = analytics?.volumeTrend.slice(-7) ?? [];
   const trendMax = Math.max(1, ...trend.map((d) => d.count));
-  const openProblems = analytics ? Object.entries(analytics.problemAnalytics.byStatus).filter(([k]) => k !== "resolved" && k !== "closed").reduce((a, [, v]) => a + v, 0) : 0;
   const timeFmt = new Intl.DateTimeFormat(i18n.language, { hour: "2-digit", minute: "2-digit" });
-  const dateFmt = new Intl.DateTimeFormat(i18n.language, { weekday: "long", day: "numeric", month: "long" });
+  const dateFmt = new Intl.DateTimeFormat(i18n.language, { weekday: "short", day: "numeric", month: "short" });
   const dayFmt = new Intl.DateTimeFormat(i18n.language, { weekday: "narrow" });
+  const go = (f: string) => router.push({ pathname: "/orders", params: { f } });
 
   return (
     <Screen
       title={t("ui.greeting", { name: user?.fullName.split(" ")[0] ?? "" })}
-      subtitle={`${t(`role.${user?.role ?? "admin"}`)} · ${dateFmt.format(new Date())}`}
-      right={<Avatar name={user?.fullName ?? ""} tone="purple" />}
+      subtitle={`${t(`role.${user?.role ?? "admin"}`)} · ${dateFmt.format(new Date())}${lastLoaded ? ` · ${t("ui.updatedAt", { time: timeFmt.format(lastLoaded) })}` : ""}`}
+      right={
+        <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+          <HeaderButton icon="add" label={t("ui.newOrder")} onPress={() => router.push("/order/form")} />
+          <Avatar name={user?.fullName ?? ""} size={36} t="lime" />
+        </View>
+      }
       refreshing={refreshing}
       onRefresh={() => void refresh()}
+      headerExtra={
+        loading ? null : (
+          <View style={{ flexDirection: "row", gap: 10, backgroundColor: ink.heroSoft, borderRadius: 14, padding: 12 }}>
+            <View style={{ flex: 1.1, gap: 2 }}>
+              <Text variant="micro" color={ink.heroMuted} style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 0.6 }}>
+                {t("ui.liveOps")}
+              </Text>
+              <Text variant="display" color="#fff" style={{ fontSize: 34, lineHeight: 38 }}>
+                {s.open.length}
+              </Text>
+              <Text variant="micro" color={ink.heroMuted} style={{ fontSize: 12, fontWeight: "500" }}>
+                {t("ui.kpiOpen")} · {t("ui.driversBusy", { n: s.busyDrivers, total: drivers.length })}
+              </Text>
+            </View>
+            <View style={{ width: 1, backgroundColor: ink.heroLine }} />
+            <View style={{ flex: 1, gap: 6, justifyContent: "center" }}>
+              <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4 }}>
+                <Text variant="h1" color={sla !== null && sla < 80 ? "#FF8A8A" : ink.lime} style={{ fontSize: 26, lineHeight: 30 }}>
+                  {sla ?? "—"}
+                  {sla !== null ? "%" : ""}
+                </Text>
+              </View>
+              <Text variant="micro" color={ink.heroMuted} style={{ fontSize: 11.5, fontWeight: "500" }}>
+                {t("ui.slaCompliance")}
+              </Text>
+              <View style={{ height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.14)", overflow: "hidden" }}>
+                <View style={{ width: `${sla ?? 0}%`, height: 5, backgroundColor: ink.lime }} />
+              </View>
+              <Text variant="micro" color={ink.heroMuted} style={{ fontSize: 11, fontWeight: "500" }}>
+                {t("ui.avgCompletion")}: {analytics?.overview.avgCompletionHours != null ? t("ui.hours", { n: analytics.overview.avgCompletionHours.toFixed(1) }) : "—"}
+              </Text>
+            </View>
+          </View>
+        )
+      }
     >
       {loading ? (
-        <ActivityIndicator color={theme.colors.primary} size="large" style={{ marginTop: 40 }} />
+        <ActivityIndicator color={palette.purple} size="large" style={{ marginTop: 40 }} />
       ) : (
         <>
-          {error ? (
-            <Text variant="caption" color={palette.danger}>
-              {t("live.loadError")}
-            </Text>
-          ) : null}
+          {error ? <ErrorNote text={t("live.loadError")} /> : null}
 
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-            <Kpi icon="cube-outline" value={s.open.length} label={t("ui.kpiOpen")} tone="purple" onPress={() => router.push({ pathname: "/orders", params: { f: "open" } })} />
-            <Kpi icon="alarm-outline" value={s.late.length} label={t("ui.kpiLate")} tone="red" onPress={() => router.push({ pathname: "/orders", params: { f: "late" } })} />
-            <Kpi icon="warning-outline" value={s.atRisk.length} label={t("ui.kpiAtRisk")} tone="amber" onPress={() => router.push({ pathname: "/orders", params: { f: "atRisk" } })} />
-            <Kpi icon="checkmark-done-outline" value={analytics?.overview.deliveredToday ?? s.deliveredToday} label={t("ui.kpiDeliveredToday")} tone="green" onPress={() => router.push({ pathname: "/orders", params: { f: "delivered" } })} />
-            <Kpi icon="person-add-outline" value={s.unassigned.length} label={t("ui.kpiUnassigned")} tone="blue" onPress={() => router.push({ pathname: "/orders", params: { f: "unassigned" } })} />
-            <Kpi icon="chatbubble-ellipses-outline" value={openProblems} label={t("ui.kpiProblems")} tone="gray" />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            <Stat icon="alarm-outline" value={s.late.length} label={t("ui.kpiLate")} t="red" onPress={() => go("late")} />
+            <Stat icon="warning-outline" value={s.atRisk.length} label={t("ui.kpiAtRisk")} t="amber" onPress={() => go("atRisk")} />
+            <Stat icon="person-add-outline" value={s.unassigned.length} label={t("ui.kpiUnassigned")} t="blue" onPress={() => go("unassigned")} />
+            <Stat
+              icon="checkmark-done-outline"
+              value={analytics?.overview.deliveredToday ?? s.deliveredToday}
+              label={t("ui.kpiDeliveredToday")}
+              t="green"
+              hint={analytics ? `${t("ui.deliveredWeek")}: ${analytics.overview.deliveredThisWeek}` : undefined}
+              onPress={() => go("delivered")}
+            />
+            <Stat icon="chatbubble-ellipses-outline" value={openProblems} label={t("ui.kpiProblems")} t="purple" onPress={() => router.push("/problems")} />
+            <Stat icon="layers-outline" value={analytics?.overview.total ?? orders.length} label={t("ui.kpiTotal")} t="gray" onPress={() => go("all")} />
           </View>
 
-          {analytics ? (
-            <Panel title={t("ui.slaCompliance")}>
-              <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 12 }}>
-                <Text variant="display" color={sla !== null && sla < 80 ? palette.danger : palette.success}>
-                  {sla}%
-                </Text>
-                <View style={{ flex: 1, gap: 2, paddingBottom: 6 }}>
-                  <Text variant="caption" color={theme.colors.textSecondary}>
-                    {t("ui.avgCompletion")}: {analytics.overview.avgCompletionHours != null ? t("ui.hours", { n: analytics.overview.avgCompletionHours.toFixed(1) }) : "—"}
-                  </Text>
-                  <Text variant="caption" color={theme.colors.textSecondary}>
-                    {t("ui.deliveredWeek")}: {analytics.overview.deliveredThisWeek}
-                  </Text>
-                </View>
-              </View>
-              <View style={{ height: 10, borderRadius: 5, backgroundColor: palette.dangerTint, overflow: "hidden" }}>
-                <View style={{ width: `${sla ?? 0}%`, height: 10, backgroundColor: palette.success }} />
-              </View>
-            </Panel>
-          ) : null}
-
-          <Panel title={t("ui.needsAttention")} action={t("ui.seeAll")} onAction={() => router.push({ pathname: "/orders", params: { f: "open" } })}>
+          <Panel title={t("ui.needsAttention")} action={t("ui.seeAll")} onAction={() => go("open")}>
             {s.attention.length === 0 ? (
               <Empty icon="checkmark-circle-outline" text={t("ui.allClear")} />
             ) : (
-              <View style={{ gap: 8 }}>
+              <View style={{ gap: 6 }}>
                 {s.attention.map((o) => (
                   <OrderCard key={o.id} wo={o} drivers={drivers} onPress={() => router.push(`/order/${o.id}`)} />
                 ))}
@@ -105,42 +129,49 @@ export default function Dashboard(): React.JSX.Element {
             )}
           </Panel>
 
-          <Panel title={t("ui.pipeline")}>
-            {s.byStage.length === 0 ? (
-              <Text variant="caption" color={theme.colors.textSecondary}>
-                {t("live.noQueue")}
-              </Text>
-            ) : (
-              s.byStage.map((x) => <BarRow key={x.stage} label={t(`stage.${x.stage}`)} value={x.n} max={Math.max(...s.byStage.map((b) => b.n))} />)
-            )}
-          </Panel>
+          <View style={{ flexDirection: "row", gap: 10, alignItems: "stretch" }}>
+            <Panel title={t("ui.pipeline")} style={{ flex: 1 }}>
+              {s.byStage.length === 0 ? (
+                <Text variant="caption" color={ink.sub}>
+                  {t("live.noQueue")}
+                </Text>
+              ) : (
+                s.byStage.map((x) => <BarRow key={x.stage} label={t(`stage.${x.stage}`)} value={x.n} max={Math.max(...s.byStage.map((b) => b.n))} />)
+              )}
+            </Panel>
+          </View>
 
           {trend.length > 0 ? (
             <Panel title={t("ui.last7Days")}>
-              <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, height: 110 }}>
-                {trend.map((d) => (
-                  <View key={d.date} style={{ flex: 1, alignItems: "center", gap: 4 }}>
-                    <Text variant="micro" color={theme.colors.textSecondary}>
-                      {d.count}
-                    </Text>
-                    <View style={{ width: "70%", height: Math.max(4, (d.count / trendMax) * 70), borderRadius: 4, backgroundColor: palette.purple100, justifyContent: "flex-end", overflow: "hidden" }}>
-                      <View style={{ height: d.count ? (d.delivered / d.count) * Math.max(4, (d.count / trendMax) * 70) : 0, backgroundColor: theme.colors.primary }} />
+              <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 6, height: 92 }}>
+                {trend.map((d) => {
+                  const h = Math.max(4, (d.count / trendMax) * 64);
+                  return (
+                    <View key={d.date} style={{ flex: 1, alignItems: "center", gap: 3 }}>
+                      <Text variant="micro" color={ink.sub} style={{ fontSize: 10 }}>
+                        {d.count}
+                      </Text>
+                      <View style={{ width: "62%", height: h, borderRadius: 4, backgroundColor: "#E4DAF0", justifyContent: "flex-end", overflow: "hidden" }}>
+                        <View style={{ height: d.count ? (d.delivered / d.count) * h : 0, backgroundColor: palette.purple }} />
+                        {d.breached ? <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, backgroundColor: "#C93A3A" }} /> : null}
+                      </View>
+                      <Text variant="micro" color={ink.faint} style={{ fontSize: 10 }}>
+                        {dayFmt.format(new Date(d.date))}
+                      </Text>
                     </View>
-                    <Text variant="micro" color={theme.colors.textSecondary}>
-                      {dayFmt.format(new Date(d.date))}
-                    </Text>
-                  </View>
-                ))}
+                  );
+                })}
               </View>
-              <View style={{ flexDirection: "row", gap: 14 }}>
-                <Legend color={palette.purple100} label={t("ui.created")} />
-                <Legend color={theme.colors.primary} label={t("ui.delivered")} />
+              <View style={{ flexDirection: "row", gap: 12 }}>
+                <Legend color="#E4DAF0" label={t("ui.created")} />
+                <Legend color={palette.purple} label={t("ui.delivered")} />
+                <Legend color="#C93A3A" label={t("ui.breached")} />
               </View>
             </Panel>
           ) : null}
 
           {analytics && analytics.zonePerformance.length > 0 ? (
-            <Panel title={t("ui.zones")}>
+            <Panel title={t("ui.zones")} action={t("ui.manage")} onAction={() => router.push("/more")}>
               {analytics.zonePerformance.map((z) => {
                 const rate = Math.round(z.slaBreachRate);
                 return (
@@ -149,18 +180,12 @@ export default function Dashboard(): React.JSX.Element {
                     label={`${z.zoneName} · ${t("ui.zoneOrders", { n: z.woCount })}`}
                     value={z.woCount}
                     max={Math.max(...analytics.zonePerformance.map((x) => x.woCount))}
-                    tone={rate > 20 ? "red" : rate > 0 ? "amber" : "green"}
+                    t={rate > 20 ? "red" : rate > 0 ? "amber" : "green"}
                     suffix={t("ui.lateRate", { n: rate })}
                   />
                 );
               })}
             </Panel>
-          ) : null}
-
-          {lastLoaded ? (
-            <Text variant="micro" color={theme.colors.textSecondary} style={{ textAlign: "center" }}>
-              {t("ui.updatedAt", { time: timeFmt.format(lastLoaded) })}
-            </Text>
           ) : null}
         </>
       )}
@@ -169,11 +194,10 @@ export default function Dashboard(): React.JSX.Element {
 }
 
 function Legend({ color, label }: { color: string; label: string }): React.JSX.Element {
-  const theme = useTheme();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-      <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: color }} />
-      <Text variant="micro" color={theme.colors.textSecondary}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+      <View style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: color }} />
+      <Text variant="micro" color={ink.sub} style={{ fontSize: 10.5 }}>
         {label}
       </Text>
     </View>

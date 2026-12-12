@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
@@ -60,8 +60,16 @@ export class IdentityController {
   @Roles(UserRole.ADMIN)
   updateUser(
     @Param('id') id: string,
-    @Body() body: { fullName?: string; role?: string; zoneId?: string | null; active?: boolean },
+    @Body() body: { fullName?: string; role?: string; zoneId?: string | null; active?: boolean; password?: string },
   ) {
     return this.identityService.updateUser(id, body).then(toPublic);
+  }
+
+  @Delete('users/:id')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  deleteUser(@Param('id') id: string, @Req() req: { user: { userId: string } }) {
+    return this.identityService.deleteUser(id, req.user.userId);
   }
 }

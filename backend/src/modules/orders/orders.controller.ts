@@ -1,7 +1,7 @@
-import { Body, Controller, ForbiddenException, Get, NotFoundException, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { OrdersService } from './orders.service';
-import type { CreateWorkOrderInput, WorkOrderFilters } from './orders.service';
+import type { CreateWorkOrderInput, UpdateWorkOrderInput, WorkOrderFilters } from './orders.service';
 import { WorkOrder, WorkOrderType, WorkOrderStatus } from './entities/work-order.entity';
 import { JwtAuthGuard } from '../identity/guards/jwt-auth.guard';
 import { RolesGuard } from '../identity/guards/roles.guard';
@@ -70,6 +70,24 @@ export class OrdersController {
   @Roles(...STAFF)
   assignDriver(@Param('id') id: string, @Body() body: { driverId: string | null }) {
     return this.ordersService.assignDriver(id, body?.driverId || null);
+  }
+
+  @Patch(':id')
+  @Roles(...STAFF)
+  update(@Param('id') id: string, @Body() body: UpdateWorkOrderInput) {
+    return this.ordersService.update(id, body ?? {});
+  }
+
+  @Patch(':id/cancel')
+  @Roles(...STAFF)
+  cancel(@Param('id') id: string) {
+    return this.ordersService.cancel(id);
+  }
+
+  @Delete(':id')
+  @Roles(UserRole.ADMIN)
+  remove(@Param('id') id: string) {
+    return this.ordersService.remove(id);
   }
 
   private assertDriverOwns(req: AuthedRequest, wo: WorkOrder): void {

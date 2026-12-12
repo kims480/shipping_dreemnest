@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { WorkOrder, WorkOrderType, WorkOrderStatus } from './entities/work-order.entity';
@@ -47,6 +47,13 @@ export interface CreateWorkOrderInput {
   deliveryAddressId?: string;
   /** Option B: create customer + address inline (find-or-create by phone) */
   customer?: InlineCustomerInput;
+}
+
+export interface UpdateWorkOrderInput {
+  merchantName?: string;
+  slaHours?: number;
+  customer?: { fullName?: string; phone?: string; email?: string | null };
+  address?: { addressLine?: string; city?: string; label?: string };
 }
 
 export interface WorkOrderFilters {
@@ -169,6 +176,62 @@ export class OrdersService {
     });
 
     return this.workOrderRepo.save(workOrder);
+  }
+
+  /** Edit order details. The SLA deadline moves with the SLA hours, counted from creation. */
+  async update(id: string, input: UpdateWorkOrderInput): Promise<WorkOrder> {
+    const wo = await this.findOne(id);
+    if (input.merchantName !== undefined && input.merchantName.trim()) wo.merchantName = input.merchantName.trim();
+    if (input.slaHours !== undefined && Number(input.slaHours) > 0) {
+      wo.slaHours = Math.round(Number(input.slaHours));
+      wo.slaDeadline = new Date(new Date(wo.createdAt).getTime() + wo.slaHours * 3600 * 1000);
+      wo.slaBreached = wo.slaDeadline.getTime() < Date.now() && wo.status !== WorkOrderStatus.DELIVERED;
+    }
+    if (input.customer && wo.endCustomer) {
+      const c = wo.endCustomer;
+      if (input.customer.fullName?.trim()) c.fullName = input.customer.fullName.trim();
+      if (input.customer.phone?.trim()) c.phone = input.customer.phone.trim();
+      if (input.customer.email !== undefined) c.email = input.customer.email || null;
+      await this.customerRepo.save(c);
+    }
+    if (input.address && wo.deliveryAddress) {
+      const a = wo.deliveryAddress;
+      if (input.address.addressLine !== undefined) a.addressLine = input.address.addressLine;
+      if (input.address.city?.trim()) a.city = input.address.city.trim();
+      if (input.address.label?.trim()) a.label = input.address.label.trim();
+      await this.addressRepo.save(a);
+    }
+    await this.workOrderRepo.save(wo);
+    return this.findOne(id);
+  }
+
+  /** Cancel an order that is still open. */
+  async cancel(id: string): Promise<WorkOrder> {
+    const wo = await this.findOne(id);
+    if (wo.status === WorkOrderStatus.DELIVERED) throw new ConflictException('A delivered work order cannot be cancelled');
+    wo.status = WorkOrderStatus.CANCELLED;
+    await this.workOrderRepo.save(wo);
+    return this.findOne(id);
+  }
+
+  /** Permanently remove an order and its stages. Refused once payments, ratings or confirmations exist. */
+  async remove(id: string): Promise<{ id: string; deleted: true }> {
+    const wo = await this.findOne(id);
+    const rows: Array<{ n: string }> = await this.workOrderRepo.query(
+      `SELECT (SELECT COUNT(*) FROM payments WHERE work_order_id = $1)
+            + (SELECT COUNT(*) FROM ratings WHERE work_order_id = $1)
+            + (SELECT COUNT(*) FROM delivery_confirmations WHERE work_order_id = $1)
+            + (SELECT COUNT(*) FROM problem_records WHERE work_order_id = $1) AS n`,
+      [wo.id],
+    );
+    if (Number(rows[0]?.n ?? 0) > 0) {
+      throw new ConflictException('This work order has payments, ratings, confirmations or problems linked to it. Cancel it instead.');
+    }
+    await this.workOrderRepo.manager.transaction(async (m) => {
+      await m.delete(EFlowStage, { workOrderId: wo.id });
+      await m.delete(WorkOrder, { id: wo.id });
+    });
+    return { id, deleted: true };
   }
 
   async advanceStage(id: string): Promise<WorkOrder> {

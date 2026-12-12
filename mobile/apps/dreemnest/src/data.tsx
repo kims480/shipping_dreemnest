@@ -6,60 +6,77 @@ import {
   backendApi,
   isOpen,
   slaState,
-  staffApi,
   type ApiAnalytics,
+  type ApiDfp,
+  type ApiProblem,
   type ApiUser,
   type ApiUserFull,
   type ApiWorkOrder,
+  type ApiZone,
 } from "@dreem-nest/api-client";
 import { useSession } from "./session";
 
-export type OrderFilter = "open" | "late" | "atRisk" | "unassigned" | "delivered" | "all";
+export type OrderFilter = "open" | "late" | "atRisk" | "unassigned" | "delivered" | "cancelled" | "all";
 
 interface AppData {
   orders: ApiWorkOrder[];
   drivers: ApiUser[];
   users: ApiUserFull[];
+  problems: ApiProblem[];
+  zones: ApiZone[];
+  dfps: ApiDfp[];
   analytics: ApiAnalytics | null;
   loading: boolean;
   refreshing: boolean;
   error: boolean;
   lastLoaded: Date | null;
   refresh: () => Promise<void>;
-  /** Replace one order in place after an action on the detail screen. */
   upsertOrder: (wo: ApiWorkOrder) => void;
+  removeOrder: (id: string) => void;
   setUsers: (users: ApiUserFull[]) => void;
+  setProblems: (p: ApiProblem[]) => void;
+  setZones: (z: ApiZone[]) => void;
+  setDfps: (d: ApiDfp[]) => void;
 }
 
 const Ctx = createContext<AppData | null>(null);
 
-const isStaff = (role?: string) => role === "admin" || role === "dispatch" || role === "dfp" || role === "warehouse";
+export const isStaff = (role?: string) => role === "admin" || role === "dispatch" || role === "dfp" || role === "warehouse";
 
-/** Loads everything the signed-in user's tabs need, once, and shares it between tabs. */
+/** Loads everything the signed-in user's tabs need and shares it between tabs. */
 export function AppDataProvider({ children }: PropsWithChildren): React.JSX.Element {
   const { token, user, signOut } = useSession();
   const [orders, setOrders] = useState<ApiWorkOrder[]>([]);
-  const [drivers, setDrivers] = useState<ApiUser[]>([]);
   const [users, setUsers] = useState<ApiUserFull[]>([]);
+  const [problems, setProblems] = useState<ApiProblem[]>([]);
+  const [zones, setZones] = useState<ApiZone[]>([]);
+  const [dfps, setDfps] = useState<ApiDfp[]>([]);
   const [analytics, setAnalytics] = useState<ApiAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
   const [lastLoaded, setLastLoaded] = useState<Date | null>(null);
+  const role = user?.role;
 
   const load = useCallback(async () => {
-    if (!token || !user) return;
+    if (!token || !role) return;
     try {
-      const staff = isStaff(user.role);
-      const [o, a, u] = await Promise.all([
+      const staff = isStaff(role);
+      const none = <T,>(v: T) => Promise.resolve(v);
+      const [o, a, u, p, z, d] = await Promise.all([
         backendApi.workOrders(token),
-        staff ? adminApi.analytics(token).catch(() => null) : Promise.resolve(null),
-        staff ? adminApi.users(token).catch(() => [] as ApiUserFull[]) : Promise.resolve([] as ApiUserFull[]),
+        staff ? adminApi.analytics(token).catch(() => null) : none(null),
+        staff ? adminApi.users(token).catch(() => [] as ApiUserFull[]) : none([] as ApiUserFull[]),
+        staff ? adminApi.problems(token).catch(() => [] as ApiProblem[]) : none([] as ApiProblem[]),
+        staff ? adminApi.zones(token).catch(() => [] as ApiZone[]) : none([] as ApiZone[]),
+        staff ? adminApi.dfps(token).catch(() => [] as ApiDfp[]) : none([] as ApiDfp[]),
       ]);
-      setOrders(o);
+      setOrders(Array.isArray(o) ? o : []);
       setAnalytics(a);
       setUsers(u);
-      setDrivers(u.filter((x) => x.role === "driver" && x.active !== false));
+      setProblems(p);
+      setZones(z);
+      setDfps(d);
       setError(false);
       setLastLoaded(new Date());
     } catch (err) {
@@ -70,22 +87,24 @@ export function AppDataProvider({ children }: PropsWithChildren): React.JSX.Elem
       }
       setError(true);
     }
-  }, [token, user, signOut]);
+  }, [token, role, signOut]);
 
-  // Reload whenever someone signs in; clear everything on sign-out.
+  // Reload once both the token and the profile are known (they can arrive in separate renders),
+  // and clear everything on sign-out.
   useEffect(() => {
-    if (!token) {
+    if (!token || !role) {
       setOrders([]);
       setUsers([]);
-      setDrivers([]);
+      setProblems([]);
+      setZones([]);
+      setDfps([]);
       setAnalytics(null);
       setLastLoaded(null);
       return;
     }
     setLoading(true);
     void load().finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [token, role, load]);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -94,12 +113,34 @@ export function AppDataProvider({ children }: PropsWithChildren): React.JSX.Elem
   }, [load]);
 
   const upsertOrder = useCallback((wo: ApiWorkOrder) => {
-    setOrders((prev) => prev.map((o) => (o.id === wo.id ? { ...o, ...wo } : o)));
+    setOrders((prev) => (prev.some((o) => o.id === wo.id) ? prev.map((o) => (o.id === wo.id ? { ...o, ...wo } : o)) : [wo, ...prev]));
   }, []);
+  const removeOrder = useCallback((id: string) => setOrders((prev) => prev.filter((o) => o.id !== id)), []);
+
+  const drivers = useMemo(() => users.filter((x) => x.role === "driver" && x.active !== false), [users]);
 
   const value = useMemo(
-    () => ({ orders, drivers, users, analytics, loading, refreshing, error, lastLoaded, refresh, upsertOrder, setUsers }),
-    [orders, drivers, users, analytics, loading, refreshing, error, lastLoaded, refresh, upsertOrder]
+    () => ({
+      orders,
+      drivers,
+      users,
+      problems,
+      zones,
+      dfps,
+      analytics,
+      loading,
+      refreshing,
+      error,
+      lastLoaded,
+      refresh,
+      upsertOrder,
+      removeOrder,
+      setUsers,
+      setProblems,
+      setZones,
+      setDfps,
+    }),
+    [orders, drivers, users, problems, zones, dfps, analytics, loading, refreshing, error, lastLoaded, refresh, upsertOrder, removeOrder]
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -122,6 +163,8 @@ export function matchesFilter(wo: ApiWorkOrder, f: OrderFilter): boolean {
       return isOpen(wo) && !wo.assignedDriverId;
     case "delivered":
       return wo.status === "delivered";
+    case "cancelled":
+      return wo.status === "cancelled";
     default:
       return true;
   }
@@ -150,4 +193,14 @@ export function isToday(iso: string): boolean {
   const d = new Date(iso);
   const n = new Date();
   return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+}
+
+/** Best-effort message from an API error, for alerts. */
+export function errorText(err: unknown, fallback: string): string {
+  if (err instanceof ApiError) {
+    const body = err.body as { message?: string | string[] } | undefined;
+    const m = Array.isArray(body?.message) ? body?.message.join(", ") : body?.message;
+    return m || err.message || fallback;
+  }
+  return fallback;
 }
