@@ -1,9 +1,12 @@
 name: Mobile Android build
 
 # Builds installable Android APKs for the three Expo apps in mobile/.
-# - Every push / PR that touches mobile/ type-checks and builds all three APKs,
+# - Every PR that touches mobile/ type-checks and builds all three APKs,
 #   uploaded as workflow artifacts (Actions run page → Artifacts).
-# - Pushing a tag like `mobile-v0.1.0` also attaches the APKs to a GitHub Release.
+# - Every push to master (or a manual run on master) also publishes the APKs as a
+#   GitHub Release marked "Latest", so phones can install from
+#   https://github.com/<owner>/<repo>/releases/latest with one tap.
+# - Pushing a tag like `mobile-v1.0.0` publishes a named release the same way.
 # Builds run locally on the runner (expo prebuild + Gradle), so no Expo account
 # or EAS token is needed. APKs are currently signed with the debug key, which is
 # fine for installing directly on phones; add a release keystore before Play Store.
@@ -87,7 +90,8 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/mobile-v')
+    # Publish on master pushes, manual runs on master, and mobile-v* tags (not on PRs).
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/mobile-v'))
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -97,7 +101,26 @@ jobs:
         with:
           path: apk
           merge-multiple: true
+      - name: Pick release tag
+        id: tag
+        working-directory: .
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            echo "name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+            echo "title=Dreem Nest mobile ${GITHUB_REF_NAME#mobile-}" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=mobile-build-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+            echo "title=Dreem Nest mobile build ${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          fi
       - uses: softprops/action-gh-release@v2
         with:
-          files: apk/*.apk
+          tag_name: ${{ steps.tag.outputs.name }}
+          name: ${{ steps.tag.outputs.title }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
           generate_release_notes: true
+          body: |
+            Android APKs built from ${{ github.sha }}.
+            On your phone, tap the APK for the app you need (Driver, DFP or End Customer), then Install.
+            Android asks once to allow installing apps from your browser.
+          files: apk/*.apk
