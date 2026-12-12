@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { api } from "@/lib/api";
 import { slaState, slaRemaining, STAGE_LABELS } from "@/lib/types";
-import type { WorkOrder, Zone, ProblemRecord, CreateWorkOrderDto, WorkOrderType } from "@/lib/types";
+import type { WorkOrder, Zone, ProblemRecord, CreateWorkOrderDto, WorkOrderType, User } from "@/lib/types";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { WorkOrderBadge, SlaBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -156,6 +156,8 @@ export default function AdminPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [resolvingProblem, setResolvingProblem] = useState<ProblemRecord | null>(null);
   const [advancingId, setAdvancingId] = useState<string | null>(null);
+  const [drivers, setDrivers] = useState<User[]>([]);
+  const [assigningId, setAssigningId] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState('');
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [importProgress, setImportProgress] = useState<{ total: number; done: number | null } | null>(null);
@@ -172,6 +174,18 @@ export default function AdminPage() {
   }, [filterStatus]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    api.getUsers('driver').then((u) => setDrivers(u.filter((d) => d.active !== false))).catch(() => setDrivers([]));
+  }, []);
+
+  async function handleAssignDriver(id: string, driverId: string) {
+    setAssigningId(id);
+    try {
+      const updated = await api.assignDriver(id, driverId || null);
+      setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, assignedDriverId: updated.assignedDriverId } : o)));
+    } finally { setAssigningId(null); }
+  }
 
   async function handleAdvance(id: string) {
     setAdvancingId(id);
@@ -286,7 +300,7 @@ export default function AdminPage() {
                 <Table size="small">
                   <TableHead>
                     <TableRow>
-                      {[t('label.reference'), t('label.customer'), t('label.stage'), t('label.sla'), t('label.action')].map((h) => (
+                      {[t('label.reference'), t('label.customer'), t('label.stage'), t('label.sla'), tx('Driver', 'السائق', 'ڈرائیور'), t('label.action')].map((h) => (
                         <TableCell key={h} sx={{ fontWeight: 600, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'text.secondary', borderBottom: '2px solid #ddd6e8' }}>{h}</TableCell>
                       ))}
                     </TableRow>
@@ -307,6 +321,19 @@ export default function AdminPage() {
                             {o.currentStage ? v(STAGE_LABELS[o.currentStage] ?? o.currentStage) : '—'}
                           </TableCell>
                           <TableCell><SlaBadge state={state} remainingLabel={slaRemaining(o)} /></TableCell>
+                          <TableCell sx={{ minWidth: 150 }}>
+                            <TextField
+                              select size="small" fullWidth
+                              value={o.assignedDriverId ?? ''}
+                              disabled={assigningId === o.id || o.status === 'delivered' || o.status === 'cancelled'}
+                              onChange={(e) => handleAssignDriver(o.id, e.target.value)}
+                              slotProps={{ select: { displayEmpty: true } }}
+                              sx={{ '& .MuiInputBase-input': { fontSize: '0.75rem', py: 0.5 } }}
+                            >
+                              <MenuItem value=""><em>{tx('Unassigned', 'غير مُسند', 'غیر تفویض شدہ')}</em></MenuItem>
+                              {drivers.map((d) => <MenuItem key={d.id} value={d.id}>{d.fullName}</MenuItem>)}
+                            </TextField>
+                          </TableCell>
                           <TableCell>
                             {o.status !== 'delivered' && (
                               <Button variant="outline" className="text-xs px-2 py-1" disabled={advancingId === o.id} onClick={() => handleAdvance(o.id)}>

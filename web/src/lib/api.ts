@@ -32,6 +32,12 @@ async function req<T>(method: string, path: string, body?: unknown): Promise<T> 
   });
 
   if (!res.ok) {
+    // Expired or missing session on a protected call: clear it and send the user to sign in.
+    if (res.status === 401 && typeof window !== 'undefined' && !path.startsWith('/auth/login')) {
+      localStorage.removeItem('dn_token');
+      localStorage.removeItem('dn_user');
+      if (!window.location.pathname.startsWith('/login')) window.location.href = '/login';
+    }
     const err = await res.json().catch(() => ({})) as { message?: string };
     throw new ApiError(res.status, err.message ?? `HTTP ${res.status}`);
   }
@@ -61,6 +67,13 @@ export const api = {
     req<WorkOrder>('POST', '/work-orders', dto),
 
   advanceStage: (id: string) => req<WorkOrder>('PATCH', `/work-orders/${id}/advance`),
+
+  assignDriver: (id: string, driverId: string | null) =>
+    req<WorkOrder>('PATCH', `/work-orders/${id}/assign-driver`, { driverId }),
+
+  /** Public tracking lookup (no login); recipient details come back masked. */
+  trackWorkOrder: (reference: string) =>
+    req<WorkOrder>('GET', `/work-orders/track/${encodeURIComponent(reference)}`),
 
   // ── End Customers ─────────────────────────────────────────────────────────
   getCustomers: (params?: { phone?: string; name?: string }) =>

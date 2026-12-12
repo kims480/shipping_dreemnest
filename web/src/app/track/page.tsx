@@ -150,9 +150,12 @@ export default function TrackPage() {
     if (!query.trim()) return;
     setLoading(true); setErr(null); setWo(null); setSuccessMsg(null);
     try {
-      const results = await api.getWorkOrders({ reference: query.trim() });
-      if (results.length === 0) setErr(tx(`No work order found for "${query.trim()}"`, `لا يوجد طلب بالرقم "${query.trim()}"`, `"${query.trim()}" نمبر کا کوئی آرڈر نہیں ملا`));
-      else setWo(results[0]);
+      const found = await api.trackWorkOrder(query.trim()).catch((e: unknown) => {
+        if (e instanceof Error && 'status' in e && (e as { status: number }).status === 404) return null;
+        throw e;
+      });
+      if (!found) setErr(tx(`No work order found for "${query.trim()}"`, `لا يوجد طلب بالرقم "${query.trim()}"`, `"${query.trim()}" نمبر کا کوئی آرڈر نہیں ملا`));
+      else setWo(found);
     } catch (e) { setErr(e instanceof Error ? e.message : tx('Search failed', 'فشل البحث')); }
     finally { setLoading(false); }
   }
@@ -228,7 +231,7 @@ export default function TrackPage() {
               {wo.deliveryAddress && (
                 <Box sx={{ gridColumn: '1 / -1' }}>
                   <Typography variant="caption" sx={{ fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'text.secondary', display: 'block', mb: 0.25 }}>{tx('Delivery address', 'عنوان التسليم')}</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>{wo.deliveryAddress.addressLine}, {wo.deliveryAddress.city}</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>{[wo.deliveryAddress.addressLine, wo.deliveryAddress.city].filter(Boolean).join(', ')}</Typography>
                 </Box>
               )}
             </Box>

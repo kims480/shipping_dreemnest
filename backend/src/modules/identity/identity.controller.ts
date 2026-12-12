@@ -1,7 +1,17 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { RolesGuard } from './guards/roles.guard';
+import { Roles } from './guards/roles.decorator';
 import { IdentityService } from './identity.service';
-import { UserRole } from './entities/user.entity';
+import { User, UserRole } from './entities/user.entity';
+
+/** Never send password hashes to clients. */
+function toPublic(user: User): Omit<User, 'passwordHash'> {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { passwordHash, ...rest } = user;
+  return rest;
+}
 
 interface RegisterDto {
   email: string;
@@ -21,9 +31,13 @@ interface LoginDto {
 export class IdentityController {
   constructor(private readonly identityService: IdentityService) {}
 
+  /** Only admins create accounts (the web Settings page). */
   @Post('register')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   register(@Body() dto: RegisterDto) {
-    return this.identityService.register(dto);
+    return this.identityService.register(dto).then(toPublic);
   }
 
   @Post('login')
@@ -31,16 +45,23 @@ export class IdentityController {
     return this.identityService.login(dto.email, dto.password);
   }
 
+  /** Staff list users, e.g. to pick a driver for a work order. */
   @Get('users')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.DISPATCH, UserRole.DFP, UserRole.WAREHOUSE)
   findAllUsers(@Query('role') role?: string) {
-    return this.identityService.findAll(role as UserRole | undefined);
+    return this.identityService.findAll(role as UserRole | undefined).then((users) => users.map(toPublic));
   }
 
   @Patch('users/:id')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   updateUser(
     @Param('id') id: string,
     @Body() body: { fullName?: string; role?: string; zoneId?: string | null; active?: boolean },
   ) {
-    return this.identityService.updateUser(id, body);
+    return this.identityService.updateUser(id, body).then(toPublic);
   }
 }
