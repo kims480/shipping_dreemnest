@@ -175,7 +175,7 @@ export default function PaymentsPage() {
   const reconciledAmount = payments.filter((p) => p.status === 'reconciled').reduce((s, p) => s + Number(p.amount), 0);
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-8 sm:px-10">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
       {showRecord && <RecordPaymentModal onClose={() => setShowRecord(false)} onCreated={load} />}
       {importProgress && <ImportProgressModal total={importProgress.total} done={importProgress.done} onClose={() => setImportProgress(null)} />}
       {importResult && <ImportResultToast result={importResult} onDismiss={() => setImportResult(null)} />}

@@ -610,7 +610,7 @@ export default function SettingsPage() {
   const tabLabels = [t('settings.zones'), t('settings.dfps'), t('settings.users'), t('settings.templates')];
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-8 sm:px-10">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
       <div className="mb-6">
         <h1 className="text-2xl font-bold">{t('settings.title')}</h1>
         <p className="mt-1 text-sm text-foreground/60">{t('settings.subtitle')}</p>

@@ -7,8 +7,8 @@ import { cn } from "@/lib/cn";
 
 export function Card({ className, children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <MuiCard elevation={0} variant="outlined" sx={{ border: '1px solid #ddd6e8', borderRadius: 4, bgcolor: 'background.paper' }} className={className} {...(props as object)}>
-      <MuiCardContent sx={{ p: 3, '&:last-child': { pb: 3 } }}>
+    <MuiCard elevation={0} variant="outlined" sx={{ border: '1px solid #ddd6e8', borderRadius: '16px', bgcolor: 'background.paper' }} className={className} {...(props as object)}>
+      <MuiCardContent sx={{ p: { xs: 2, sm: 3 }, '&:last-child': { pb: { xs: 2, sm: 3 } } }}>
         {children}
       </MuiCardContent>
     </MuiCard>

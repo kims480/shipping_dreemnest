@@ -292,7 +292,7 @@ export default function IntegrationsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-8 sm:px-10">
+    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
       {importResult && <ImportResultToast result={importResult} onDismiss={() => setImportResult(null)} />}
 
       <Box sx={{ mb: 4, display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>

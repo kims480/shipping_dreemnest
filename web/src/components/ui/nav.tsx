@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Drawer from '@mui/material/Drawer';
@@ -20,6 +20,10 @@ import { useAuth } from "@/lib/auth";
 import { useLocale } from "@/lib/locale";
 
 const DRAWER_WIDTH = 240;
+
+// Must match the Tailwind `lg` breakpoint used by <main className="lg:ps-60">,
+// otherwise laptops between 1024px and 1199px get an empty gutter and no sidebar.
+const DESKTOP = '@media (min-width:1024px)';
 
 // ─── SVG icon helper ──────────────────────────────────────────────────────────
 
@@ -212,7 +216,11 @@ function DrawerContent({ onNavigate }: { onNavigate?: () => void }) {
 
 export function Sidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { tx } = useLocale();
+  const { tx, isRtl } = useLocale();
+  const pathname = usePathname();
+
+  // Close the drawer whenever the route changes (link click, back button, redirect).
+  useEffect(() => { setMobileOpen(false); }, [pathname]);
 
   return (
     <>
@@ -220,15 +228,16 @@ export function Sidebar() {
       <Drawer
         variant="permanent"
         sx={{
-          display: { xs: 'none', lg: 'block' },
+          display: 'none',
+          [DESKTOP]: { display: 'block' },
           width: DRAWER_WIDTH,
           flexShrink: 0,
           '& .MuiDrawer-paper': {
             width: DRAWER_WIDTH,
             boxSizing: 'border-box',
-            borderRight: '1px solid #ddd6e8',
+            borderInlineEnd: '1px solid #ddd6e8',
+            borderInlineStart: 'none',
             bgcolor: 'background.paper',
-            // RTL: MUI handles this automatically
           },
         }}
       >
@@ -240,7 +249,7 @@ export function Sidebar() {
         position="sticky"
         elevation={0}
         sx={{
-          display: { lg: 'none' },
+          [DESKTOP]: { display: 'none' },
           bgcolor: 'background.paper',
           borderBottom: '1px solid #ddd6e8',
           color: 'text.primary',
@@ -271,8 +280,10 @@ export function Sidebar() {
         variant="temporary"
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
+        anchor={isRtl ? 'right' : 'left'}
+        ModalProps={{ keepMounted: true }}
         sx={{
-          display: { lg: 'none' },
+          [DESKTOP]: { display: 'none' },
           '& .MuiDrawer-paper': {
             width: Math.min(DRAWER_WIDTH + 40, 288),
             boxSizing: 'border-box',
