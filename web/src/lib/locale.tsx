@@ -592,6 +592,13 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
 
   useEffect(() => {
+    // ?lang=en|ar|ur (used by hreflang links) wins over the saved choice.
+    const fromUrl = new URLSearchParams(window.location.search).get('lang');
+    if (fromUrl === 'ar' || fromUrl === 'en' || fromUrl === 'ur') {
+      setLocaleState(fromUrl);
+      localStorage.setItem('dn_locale', fromUrl);
+      return;
+    }
     const stored = localStorage.getItem('dn_locale') as Locale | null;
     if (stored === 'ar' || stored === 'en' || stored === 'ur') setLocaleState(stored);
   }, []);

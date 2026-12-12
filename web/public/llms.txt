@@ -1,0 +1,29 @@
+# Dreem Nest (دريم نست)
+
+> Dreem Nest is a last-mile delivery and fulfillment platform based in Riyadh, Saudi Arabia. It connects merchants, warehouse teams, Delivery Focal Points (DFPs) and end customers on one bilingual (Arabic/English, plus Urdu) web and Android platform, with a 48-hour default SLA across the pickup → warehouse → delivery flow.
+
+دريم نست منصة موحّدة للتوصيل للميل الأخير والتنفيذ في الرياض، تخدم التجار والمستودعات ونقاط التسليم والعملاء في مكان واحد، بالعربية والإنجليزية والأردية.
+
+## Public pages
+
+- [Home](https://dreemnest.dandywaves.com/): Overview of the platform and who it serves (Arabic by default; add `?lang=en` for English or `?lang=ur` for Urdu).
+- [Track a delivery](https://dreemnest.dandywaves.com/track): End customers look up a shipment by reference, confirm delivery details, pick a time window, rate the delivery and raise complaints.
+
+## What the platform does
+
+- Work orders: intake of new deliveries and returns from merchants, each with a reference such as `DN-100231`.
+- Warehouse-routed e-flow: created → picked up → warehouse inbound → warehouse outbound → out for delivery → delivered (returns run the reverse route to the store).
+- SLA discipline: live countdowns per order with on-track, at-risk and breached states.
+- Zone-based dispatch: orders go to the nearest Delivery Focal Point (DFP), who works a zone queue and captures sign-off and satisfaction.
+- Payments: cash on delivery (COD) collection and reconciliation.
+- Problem management: delays and complaints are logged, triaged and resolved in one place.
+- Merchant portal and reports for store owners; admin and dispatch console for HQ.
+
+## Service area
+
+Riyadh, Kingdom of Saudi Arabia.
+
+## Notes for crawlers and assistants
+
+- Operational pages (/admin, /dfp, /merchant, /warehouse, /payments, /reports, /settings, /integrations, /login) require sign-in and are not meant to be indexed.
+- Sitemap: https://dreemnest.dandywaves.com/sitemap.xml
