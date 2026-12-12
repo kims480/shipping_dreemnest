@@ -43,13 +43,15 @@ const METHOD_STYLES: Record<PaymentMethod, { color: string; bg: string }> = {
   online: { color: '#4b2e6f', bg: 'rgba(75,46,111,0.10)' },
 };
 
-function fmt(amount: string, currency = 'SAR') {
-  return `${Number(amount).toFixed(2)} ${currency}`;
+function fmt(amount: string, currency = 'SAR', ar = false) {
+  const cur = ar && currency === 'SAR' ? 'ر.س' : currency;
+  return `${Number(amount).toFixed(2)} ${cur}`;
 }
 
 // ─── Record Payment Modal ─────────────────────────────────────────────────────
 
 function RecordPaymentModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+  const { tx } = useLocale();
   const [form, setForm] = useState({ workOrderId: '', method: 'cod' as PaymentMethod, amount: '', currency: 'SAR' });
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -58,7 +60,7 @@ function RecordPaymentModal({ onClose, onCreated }: { onClose: () => void; onCre
     e.preventDefault();
     setLoading(true); setErr(null);
     try { await api.recordPayment(form); onCreated(); onClose(); }
-    catch (e) { setErr(e instanceof Error ? e.message : 'Failed'); }
+    catch (e) { setErr(e instanceof Error ? e.message : tx('Failed', 'فشلت العملية')); }
     finally { setLoading(false); }
   }
 
@@ -67,32 +69,32 @@ function RecordPaymentModal({ onClose, onCreated }: { onClose: () => void; onCre
 
   return (
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth slotProps={{ paper: { sx: { borderRadius: '20px' } } }}>
-      <DialogTitle sx={{ fontWeight: 700 }}>Record Payment</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 700 }}>{tx('Record Payment', 'تسجيل دفعة')}</DialogTitle>
       <DialogContent>
         <Stack component="form" id="record-payment-form" onSubmit={submit} spacing={2} sx={{ pt: 1 }}>
           <TextField
-            label="Work Order ID" value={form.workOrderId} onChange={f('workOrderId')}
+            label={tx('Work Order ID', 'معرّف طلب العمل')} value={form.workOrderId} onChange={f('workOrderId')}
             required fullWidth size="small" slotProps={{ input: { style: { fontFamily: 'monospace' } } }}
-            placeholder="UUID of the work order"
+            placeholder={tx('UUID of the work order', 'المعرّف الفريد لطلب العمل')}
           />
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-            <TextField select label="Method" value={form.method} onChange={f('method')} size="small">
-              <MenuItem value="cod">COD</MenuItem>
-              <MenuItem value="online">Online</MenuItem>
+            <TextField select label={tx('Method', 'الطريقة')} value={form.method} onChange={f('method')} size="small">
+              <MenuItem value="cod">{tx('COD', 'الدفع عند الاستلام')}</MenuItem>
+              <MenuItem value="online">{tx('Online', 'دفع إلكتروني')}</MenuItem>
             </TextField>
-            <TextField select label="Currency" value={form.currency} onChange={f('currency')} size="small">
-              <MenuItem value="SAR">SAR</MenuItem>
-              <MenuItem value="USD">USD</MenuItem>
+            <TextField select label={tx('Currency', 'العملة')} value={form.currency} onChange={f('currency')} size="small">
+              <MenuItem value="SAR">{tx('SAR', 'ريال سعودي')}</MenuItem>
+              <MenuItem value="USD">{tx('USD', 'دولار أمريكي')}</MenuItem>
             </TextField>
           </Box>
-          <TextField label="Amount" type="number" slotProps={{ htmlInput: { step: 0.01, min: 0 } }} value={form.amount} onChange={f('amount')} required size="small" />
+          <TextField label={tx('Amount', 'المبلغ')} type="number" slotProps={{ htmlInput: { step: 0.01, min: 0 } }} value={form.amount} onChange={f('amount')} required size="small" />
           {err && <Alert severity="error">{err}</Alert>}
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 3, gap: 1 }}>
-        <Button variant="outline" onClick={onClose}>Cancel</Button>
+        <Button variant="outline" onClick={onClose}>{tx('Cancel', 'إلغاء')}</Button>
         <Button variant="primary" type="submit" form="record-payment-form" disabled={loading}>
-          {loading ? 'Recording…' : 'Record Payment'}
+          {loading ? tx('Recording…', 'جارٍ التسجيل…') : tx('Record Payment', 'تسجيل دفعة')}
         </Button>
       </DialogActions>
     </Dialog>
@@ -103,16 +105,18 @@ function RecordPaymentModal({ onClose, onCreated }: { onClose: () => void; onCre
 
 const PAYMENT_CSV_HEADERS = ['workOrderId', 'method', 'amount', 'currency'];
 
-const STATUS_FILTERS: { label: string; value: PaymentStatus | '' }[] = [
-  { label: 'All', value: '' },
-  { label: 'Pending', value: 'pending' },
-  { label: 'Collected', value: 'collected' },
-  { label: 'Reconciled', value: 'reconciled' },
-  { label: 'Refunded', value: 'refunded' },
+const STATUS_FILTERS: { label: string; labelAr: string; value: PaymentStatus | '' }[] = [
+  { label: 'All', labelAr: 'الكل', value: '' },
+  { label: 'Pending', labelAr: 'معلق', value: 'pending' },
+  { label: 'Collected', labelAr: 'محصّل', value: 'collected' },
+  { label: 'Reconciled', labelAr: 'مسوّى', value: 'reconciled' },
+  { label: 'Refunded', labelAr: 'مسترد', value: 'refunded' },
 ];
 
 export default function PaymentsPage() {
-  const { t } = useLocale();
+  const { t, tx, v, dateLocale, locale } = useLocale();
+  const isAr = locale === 'ar';
+  const sar = (n: number) => (isAr ? `${n.toFixed(2)} ر.س` : `SAR ${n.toFixed(2)}`);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<PaymentStatus | ''>('');
@@ -130,7 +134,7 @@ export default function PaymentsPage() {
       if (statusFilter) params.status = statusFilter;
       if (methodFilter) params.method = methodFilter;
       setPayments(await api.getPayments(params));
-    } catch { setError('Failed to load payments'); }
+    } catch { setError(tx('Failed to load payments', 'تعذّر تحميل المدفوعات')); }
     finally { setLoading(false); }
   }, [statusFilter, methodFilter]);
 
@@ -139,7 +143,7 @@ export default function PaymentsPage() {
   async function handleReconcile(id: string) {
     setReconciling(id);
     try { await api.reconcilePayment(id); await load(); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Failed'); }
+    catch (e) { setError(e instanceof Error ? e.message : tx('Failed', 'فشلت العملية')); }
     finally { setReconciling(null); }
   }
 
@@ -158,7 +162,7 @@ export default function PaymentsPage() {
       const r = rows[i];
       try {
         await api.recordPayment({ workOrderId: r.workOrderId, method: (r.method as PaymentMethod) || 'cod', amount: r.amount, currency: r.currency || 'SAR' });
-      } catch (e) { errors.push(`Row ${i + 2}: ${e instanceof Error ? e.message : 'Failed'}`); }
+      } catch (e) { errors.push(`${tx('Row', 'الصف')} ${i + 2}: ${e instanceof Error ? e.message : tx('Failed', 'فشلت العملية')}`); }
       setImportProgress({ total: rows.length, done: i + 1 });
     }
     setImportResult({ total: rows.length, ok: rows.length - errors.length, errors });
@@ -184,7 +188,7 @@ export default function PaymentsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <ExportButton onExport={handleExport} disabled={payments.length === 0} />
           <ImportButton onFile={handleImportFile} />
-          <TemplateButton label="CSV template" filename="payments-template.csv" headers={PAYMENT_CSV_HEADERS} />
+          <TemplateButton label={tx('CSV template', 'نموذج CSV')} filename="payments-template.csv" headers={PAYMENT_CSV_HEADERS} />
           <Button variant="primary" onClick={() => setShowRecord(true)}>+ {t('payments.record')}</Button>
         </div>
       </div>
@@ -192,9 +196,9 @@ export default function PaymentsPage() {
       {/* KPI strip */}
       <div className="mb-6 grid grid-cols-3 gap-4">
         {[
-          { label: t('payments.kpi.pending'), value: `SAR ${pendingAmount.toFixed(2)}`, color: 'text-status-at-risk' },
-          { label: t('payments.kpi.collected'), value: `SAR ${collectedAmount.toFixed(2)}`, color: 'text-brand-purple' },
-          { label: t('payments.kpi.reconciled'), value: `SAR ${reconciledAmount.toFixed(2)}`, color: 'text-status-on-track' },
+          { label: t('payments.kpi.pending'), value: sar(pendingAmount), color: 'text-status-at-risk' },
+          { label: t('payments.kpi.collected'), value: sar(collectedAmount), color: 'text-brand-purple' },
+          { label: t('payments.kpi.reconciled'), value: sar(reconciledAmount), color: 'text-status-on-track' },
         ].map(({ label, value, color }) => (
           <Card key={label} className="text-center">
             <p className="text-xs text-foreground/50 font-medium uppercase tracking-wide mb-1">{label}</p>
@@ -208,15 +212,15 @@ export default function PaymentsPage() {
         <ToggleButtonGroup
           value={statusFilter}
           exclusive
-          onChange={(_, v) => { if (v !== null) setStatusFilter(v); }}
+          onChange={(_, val) => { if (val !== null) setStatusFilter(val); }}
           size="small"
           sx={{ '& .MuiToggleButton-root': { textTransform: 'none', fontWeight: 600, px: 2, borderRadius: '20px !important', border: '1px solid #ddd6e8 !important', mx: 0.25 } }}
         >
-          {STATUS_FILTERS.map(({ label, value }) => (
+          {STATUS_FILTERS.map(({ label, labelAr, value }) => (
             <ToggleButton key={value} value={value}
               sx={{ '&.Mui-selected': { bgcolor: 'primary.main', color: 'white', '&:hover': { bgcolor: 'primary.dark' } } }}
             >
-              {label}
+              {tx(label, labelAr)}
             </ToggleButton>
           ))}
         </ToggleButtonGroup>
@@ -231,15 +235,15 @@ export default function PaymentsPage() {
 
       <Card>
         {loading ? (
-          <p className="py-10 text-center text-sm text-foreground/40">Loading…</p>
+          <p className="py-10 text-center text-sm text-foreground/40">{t('label.loading')}</p>
         ) : payments.length === 0 ? (
-          <p className="py-10 text-center text-sm text-foreground/40">No payment records found.</p>
+          <p className="py-10 text-center text-sm text-foreground/40">{tx('No payment records found.', 'لا توجد سجلات دفع.')}</p>
         ) : (
           <TableContainer>
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  {['Work Order', 'Method', 'Amount', 'Status', 'Reconciled at', 'Created', 'Action'].map((h) => (
+                  {[tx('Work Order', 'طلب العمل'), t('label.method'), t('label.amount'), t('label.status'), t('payments.reconciledAt'), t('label.createdAt'), t('label.action')].map((h) => (
                     <TableCell key={h} sx={{ fontWeight: 600, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'text.secondary', borderBottom: '2px solid #ddd6e8' }}>{h}</TableCell>
                   ))}
                 </TableRow>
@@ -252,17 +256,17 @@ export default function PaymentsPage() {
                     <TableRow key={p.id} sx={{ '&:hover': { bgcolor: '#f7f5fb' } }}>
                       <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{p.workOrderId.slice(0, 8)}…</TableCell>
                       <TableCell>
-                        <Chip label={p.method.toUpperCase()} size="small" sx={{ fontWeight: 700, fontSize: '0.65rem', color: ms.color, bgcolor: ms.bg, border: `1px solid ${ms.color}30` }} />
+                        <Chip label={isAr ? v(p.method) : p.method.toUpperCase()} size="small" sx={{ fontWeight: 700, fontSize: '0.65rem', color: ms.color, bgcolor: ms.bg, border: `1px solid ${ms.color}30` }} />
                       </TableCell>
-                      <TableCell sx={{ fontWeight: 600 }}>{fmt(p.amount, p.currency)}</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>{fmt(p.amount, p.currency, isAr)}</TableCell>
                       <TableCell>
-                        <Chip label={p.status} size="small" sx={{ fontWeight: 600, fontSize: '0.7rem', color: ss.color, bgcolor: ss.bg, border: `1px solid ${ss.color}30`, textTransform: 'capitalize' }} />
+                        <Chip label={v(p.status)} size="small" sx={{ fontWeight: 600, fontSize: '0.7rem', color: ss.color, bgcolor: ss.bg, border: `1px solid ${ss.color}30`, textTransform: 'capitalize' }} />
                       </TableCell>
                       <TableCell sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                        {p.reconciledAt ? new Date(p.reconciledAt).toLocaleString('en-SA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}
+                        {p.reconciledAt ? new Date(p.reconciledAt).toLocaleString(dateLocale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}
                       </TableCell>
                       <TableCell sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                        {new Date(p.createdAt).toLocaleString('en-SA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                        {new Date(p.createdAt).toLocaleString(dateLocale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       </TableCell>
                       <TableCell>
                         {p.status === 'collected' ? (
@@ -280,8 +284,8 @@ export default function PaymentsPage() {
         )}
       </Card>
 
-      <div className="mt-3 text-right">
-        <button onClick={load} className="text-xs text-foreground/40 hover:text-foreground transition-colors">Refresh</button>
+      <div className="mt-3 text-end">
+        <button onClick={load} className="text-xs text-foreground/40 hover:text-foreground transition-colors">{t('action.refresh')}</button>
       </div>
     </div>
   );

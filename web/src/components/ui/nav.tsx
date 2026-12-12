@@ -91,7 +91,7 @@ function DrawerContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
-  const { t } = useLocale();
+  const { t, v } = useLocale();
 
   const visible = navLinks.filter((l) => !l.roles || !user || l.roles.includes(user.role));
 
@@ -174,7 +174,7 @@ function DrawerContent({ onNavigate }: { onNavigate?: () => void }) {
                 {user.fullName}
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', textTransform: 'capitalize' }}>
-                {user.role}
+                {v(user.role)}
               </Typography>
             </Box>
             <ListItemButton
@@ -210,6 +210,7 @@ function DrawerContent({ onNavigate }: { onNavigate?: () => void }) {
 
 export function Sidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { tx } = useLocale();
 
   return (
     <>
@@ -248,7 +249,7 @@ export function Sidebar() {
           <IconButton
             edge="start"
             onClick={() => setMobileOpen(true)}
-            aria-label="Open menu"
+            aria-label={tx('Open menu', 'فتح القائمة')}
             sx={{ color: 'text.secondary' }}
           >
             <SvgIcon>

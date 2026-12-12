@@ -1,5 +1,8 @@
+'use client';
+
 import Chip from '@mui/material/Chip';
 import { HTMLAttributes } from "react";
+import { useLocale } from "@/lib/locale";
 
 export type WorkOrderTypeBadge = "new" | "return";
 
@@ -8,9 +11,10 @@ interface WorkOrderBadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 export function WorkOrderBadge({ type }: WorkOrderBadgeProps) {
+  const { v } = useLocale();
   return (
     <Chip
-      label={type === 'new' ? 'New' : 'Return'}
+      label={v(type === 'new' ? 'New' : 'Return')}
       size="small"
       sx={{
         fontWeight: 700,
@@ -46,9 +50,10 @@ const SLA_LABELS: Record<SlaState, string> = {
 
 export function SlaBadge({ state, remainingLabel }: SlaBadgeProps) {
   const s = SLA_STYLES[state];
+  const { v } = useLocale();
   return (
     <Chip
-      label={remainingLabel ?? SLA_LABELS[state]}
+      label={v(remainingLabel ?? SLA_LABELS[state])}
       size="small"
       icon={<span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: s.color, marginLeft: 8 }} />}
       sx={{

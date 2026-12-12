@@ -29,6 +29,7 @@ import Chip from '@mui/material/Chip';
 function WoRow({ wo, actionLabel, onAction, actioning }: {
   wo: WorkOrder; actionLabel: string; onAction: (id: string) => void; actioning: string | null;
 }) {
+  const { v } = useLocale();
   const state = slaState(wo);
   const remaining = slaRemaining(wo);
   const typeColor = wo.type === 'new' ? 'primary' : 'warning';
@@ -37,13 +38,13 @@ function WoRow({ wo, actionLabel, onAction, actioning }: {
     <TableRow sx={{ '&:hover': { bgcolor: '#f7f5fb' } }}>
       <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 700 }}>{wo.reference}</TableCell>
       <TableCell>
-        <Chip label={wo.type} size="small" color={typeColor} variant="outlined" sx={{ fontWeight: 700, textTransform: 'capitalize', fontSize: '0.7rem' }} />
+        <Chip label={v(wo.type)} size="small" color={typeColor} variant="outlined" sx={{ fontWeight: 700, textTransform: 'capitalize', fontSize: '0.7rem' }} />
       </TableCell>
       <TableCell sx={{ fontSize: '0.85rem' }}>{wo.endCustomer?.fullName ?? '—'}</TableCell>
       <TableCell sx={{ fontSize: '0.8rem', color: 'text.secondary' }}>{wo.merchantName}</TableCell>
       <TableCell><SlaBadge state={state} remainingLabel={remaining} /></TableCell>
       <TableCell sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-        {STAGE_LABELS[wo.currentStage as EFlowStageName] ?? wo.currentStage ?? '—'}
+        {v(STAGE_LABELS[wo.currentStage as EFlowStageName] ?? wo.currentStage) || '—'}
       </TableCell>
       <TableCell>
         <Button variant="primary" className="text-xs px-3 py-1.5" disabled={actioning === wo.id} onClick={() => onAction(wo.id)}>
@@ -59,6 +60,7 @@ function WoRow({ wo, actionLabel, onAction, actioning }: {
 function QueuePanel({ title, description, stages, actionLabel, emptyText }: {
   title: string; description: string; stages: EFlowStageName[]; actionLabel: string; emptyText: string;
 }) {
+  const { t, tx } = useLocale();
   const [orders, setOrders] = useState<WorkOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [actioning, setActioning] = useState<string | null>(null);
@@ -69,7 +71,7 @@ function QueuePanel({ title, description, stages, actionLabel, emptyText }: {
     try {
       const all = await api.getWorkOrders({ status: 'in_progress' });
       setOrders(all.filter((o) => stages.includes(o.currentStage as EFlowStageName)));
-    } catch { setError('Failed to load orders'); }
+    } catch { setError(tx('Failed to load orders', 'تعذّر تحميل الطلبات')); }
     finally { setLoading(false); }
   }, [stages]);
 
@@ -78,7 +80,7 @@ function QueuePanel({ title, description, stages, actionLabel, emptyText }: {
   async function handleAction(id: string) {
     setActioning(id);
     try { await api.advanceStage(id); await load(); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Failed'); }
+    catch (e) { setError(e instanceof Error ? e.message : tx('Failed', 'فشلت العملية')); }
     finally { setActioning(null); }
   }
 
@@ -93,7 +95,7 @@ function QueuePanel({ title, description, stages, actionLabel, emptyText }: {
 
       <Card>
         {loading ? (
-          <Typography variant="body2" sx={{ py: 6, textAlign: 'center', color: 'text.disabled' }}>Loading…</Typography>
+          <Typography variant="body2" sx={{ py: 6, textAlign: 'center', color: 'text.disabled' }}>{t('label.loading')}</Typography>
         ) : orders.length === 0 ? (
           <Typography variant="body2" sx={{ py: 6, textAlign: 'center', color: 'text.disabled' }}>{emptyText}</Typography>
         ) : (
@@ -101,7 +103,7 @@ function QueuePanel({ title, description, stages, actionLabel, emptyText }: {
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  {['Reference', 'Type', 'Customer', 'Merchant', 'SLA', 'Stage', 'Action'].map((h) => (
+                  {[t('label.reference'), t('label.type'), t('label.customer'), t('label.merchant'), t('label.sla'), t('label.stage'), t('label.action')].map((h) => (
                     <TableCell key={h} sx={{ fontWeight: 600, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'text.secondary', borderBottom: '2px solid #ddd6e8' }}>{h}</TableCell>
                   ))}
                 </TableRow>
@@ -118,18 +120,18 @@ function QueuePanel({ title, description, stages, actionLabel, emptyText }: {
 
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <ExportButton
-          label="Export queue"
+          label={tx('Export queue', 'تصدير القائمة')}
           disabled={orders.length === 0}
           onExport={() => {
             exportCsv(
-              `warehouse-${title.toLowerCase().replace(/\s+/g, '-')}-${new Date().toISOString().slice(0, 10)}.csv`,
+              `warehouse-${stages.join('-')}-${new Date().toISOString().slice(0, 10)}.csv`,
               ['reference', 'type', 'merchantName', 'customerName', 'currentStage', 'slaDeadline', 'slaBreached'],
               orders.map((o) => [o.reference, o.type, o.merchantName, o.endCustomer?.fullName ?? '', o.currentStage ?? '', o.slaDeadline, o.slaBreached ? 'yes' : 'no']),
             );
           }}
         />
         <Typography component="button" onClick={load} variant="caption" sx={{ color: 'text.disabled', cursor: 'pointer', '&:hover': { color: 'text.secondary' }, background: 'none', border: 'none', p: 0 }}>
-          Refresh
+          {t('action.refresh')}
         </Typography>
       </Stack>
     </Box>
@@ -139,13 +141,13 @@ function QueuePanel({ title, description, stages, actionLabel, emptyText }: {
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 const TABS = [
-  { id: 'inbound', label: 'Inbound', title: 'Awaiting Warehouse Inbound', description: 'Orders picked up and en route to warehouse. Scan in to confirm receipt.', stages: ['pickup_from_store', 'pickup_from_customer'] as EFlowStageName[], actionLabel: 'Scan In', emptyText: 'No orders awaiting inbound scan.' },
-  { id: 'processing', label: 'Processing', title: 'Warehouse Processing', description: 'Orders received at warehouse. Condition-check and prepare for outbound dispatch.', stages: ['warehouse_inbound'] as EFlowStageName[], actionLabel: 'Dispatch Outbound', emptyText: 'No orders currently in processing.' },
-  { id: 'outbound', label: 'Outbound', title: 'Outbound Queue', description: 'Orders processed and ready to hand off to the delivery DFP.', stages: ['warehouse_outbound'] as EFlowStageName[], actionLabel: 'Hand to DFP', emptyText: 'Outbound queue is clear.' },
+  { id: 'inbound', label: 'Inbound', title: 'Awaiting Warehouse Inbound', description: 'Orders picked up and en route to warehouse. Scan in to confirm receipt.', descriptionAr: 'طلبات تم استلامها وفي الطريق إلى المستودع. امسحها لتأكيد الاستلام.', stages: ['pickup_from_store', 'pickup_from_customer'] as EFlowStageName[], actionLabel: 'Scan In', emptyText: 'No orders awaiting inbound scan.' },
+  { id: 'processing', label: 'Processing', title: 'Warehouse Processing', description: 'Orders received at warehouse. Condition-check and prepare for outbound dispatch.', descriptionAr: 'طلبات وصلت إلى المستودع. افحص حالتها وجهّزها للإرسال.', stages: ['warehouse_inbound'] as EFlowStageName[], actionLabel: 'Dispatch Outbound', emptyText: 'No orders currently in processing.' },
+  { id: 'outbound', label: 'Outbound', title: 'Outbound Queue', description: 'Orders processed and ready to hand off to the delivery DFP.', descriptionAr: 'طلبات جاهزة للتسليم إلى نقطة التسليم.', stages: ['warehouse_outbound'] as EFlowStageName[], actionLabel: 'Hand to DFP', emptyText: 'Outbound queue is clear.' },
 ] as const;
 
 export default function WarehousePage() {
-  const { t } = useLocale();
+  const { t, tx } = useLocale();
   const [activeTab, setActiveTab] = useState(0);
   const tab = TABS[activeTab];
 
@@ -158,7 +160,7 @@ export default function WarehousePage() {
 
       <Tabs
         value={activeTab}
-        onChange={(_, v) => setActiveTab(v)}
+        onChange={(_, val) => setActiveTab(val)}
         sx={{ mb: 3, borderBottom: '1px solid #ddd6e8', '& .MuiTabs-indicator': { bgcolor: 'primary.main', height: 3, borderRadius: '3px 3px 0 0' } }}
       >
         {TABS.map((tb) => (
@@ -171,7 +173,7 @@ export default function WarehousePage() {
       <QueuePanel
         key={tab.id}
         title={t((`warehouse.${tab.id}`) as Parameters<typeof t>[0])}
-        description={tab.description}
+        description={tx(tab.description, tab.descriptionAr)}
         stages={tab.stages}
         actionLabel={t(tab.id === 'inbound' ? 'warehouse.scanIn' : tab.id === 'processing' ? 'warehouse.dispatch' : 'warehouse.handOff')}
         emptyText={t(tab.id === 'inbound' ? 'warehouse.emptyIn' : tab.id === 'processing' ? 'warehouse.emptyProc' : 'warehouse.emptyOut')}

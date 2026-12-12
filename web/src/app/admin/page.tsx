@@ -32,6 +32,7 @@ import { cn } from "@/lib/cn";
 
 // ─── Create-WO modal ─────────────────────────────────────────────────────────
 function CreateWoModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+  const { tx } = useLocale();
   const [form, setForm] = useState({
     type: 'new' as WorkOrderType, merchantName: 'Salla Store', slaHours: '48',
     customerName: '', customerPhone: '', customerEmail: '',
@@ -54,7 +55,7 @@ function CreateWoModal({ onClose, onCreated }: { onClose: () => void; onCreated:
       };
       await api.createWorkOrder(dto);
       onCreated(); onClose();
-    } catch (e) { setErr(e instanceof Error ? e.message : 'Failed'); }
+    } catch (e) { setErr(e instanceof Error ? e.message : tx('Failed', 'فشلت العملية')); }
     finally { setLoading(false); }
   }
 
@@ -63,36 +64,36 @@ function CreateWoModal({ onClose, onCreated }: { onClose: () => void; onCreated:
 
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: '20px' } } }}>
-      <DialogTitle sx={{ fontWeight: 700, pb: 1 }}>New work order</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 700, pb: 1 }}>{tx('New work order', 'طلب عمل جديد')}</DialogTitle>
       <DialogContent>
         <Stack component="form" id="create-wo-form" onSubmit={submit} spacing={2.5} sx={{ pt: 1 }}>
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-            <TextField select label="Type" value={form.type} onChange={f('type')} size="small">
-              <MenuItem value="new">New delivery</MenuItem>
-              <MenuItem value="return">Return</MenuItem>
+            <TextField select label={tx('Type', 'النوع')} value={form.type} onChange={f('type')} size="small">
+              <MenuItem value="new">{tx('New delivery', 'توصيل جديد')}</MenuItem>
+              <MenuItem value="return">{tx('Return', 'مرتجع')}</MenuItem>
             </TextField>
-            <TextField label="SLA hours" type="number" value={form.slaHours} onChange={f('slaHours')} size="small" />
+            <TextField label={tx('SLA hours', 'ساعات مستوى الخدمة')} type="number" value={form.slaHours} onChange={f('slaHours')} size="small" />
           </Box>
-          <TextField label="Merchant / store name" value={form.merchantName} onChange={f('merchantName')} size="small" required />
-          <Typography variant="caption" sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'text.secondary', mt: 1 }}>Customer</Typography>
+          <TextField label={tx('Merchant / store name', 'اسم التاجر / المتجر')} value={form.merchantName} onChange={f('merchantName')} size="small" required />
+          <Typography variant="caption" sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'text.secondary', mt: 1 }}>{tx('Customer', 'العميل')}</Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-            <TextField label="Full name" value={form.customerName} onChange={f('customerName')} size="small" required />
-            <TextField label="Phone" type="tel" value={form.customerPhone} onChange={f('customerPhone')} size="small" required />
+            <TextField label={tx('Full name', 'الاسم الكامل')} value={form.customerName} onChange={f('customerName')} size="small" required />
+            <TextField label={tx('Phone', 'الهاتف')} type="tel" value={form.customerPhone} onChange={f('customerPhone')} size="small" required />
           </Box>
-          <TextField label="Email (optional)" type="email" value={form.customerEmail} onChange={f('customerEmail')} size="small" />
-          <Typography variant="caption" sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'text.secondary' }}>Delivery address</Typography>
+          <TextField label={tx('Email (optional)', 'البريد الإلكتروني (اختياري)')} type="email" value={form.customerEmail} onChange={f('customerEmail')} size="small" />
+          <Typography variant="caption" sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'text.secondary' }}>{tx('Delivery address', 'عنوان التسليم')}</Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-            <TextField label="Label" value={form.addressLabel} onChange={f('addressLabel')} size="small" />
-            <TextField label="City" value={form.city} onChange={f('city')} size="small" />
+            <TextField label={tx('Label', 'التسمية')} value={form.addressLabel} onChange={f('addressLabel')} size="small" />
+            <TextField label={tx('City', 'المدينة')} value={form.city} onChange={f('city')} size="small" />
           </Box>
-          <TextField label="Address line" value={form.addressLine} onChange={f('addressLine')} size="small" required />
+          <TextField label={tx('Address line', 'العنوان')} value={form.addressLine} onChange={f('addressLine')} size="small" required />
           {err && <Alert severity="error">{err}</Alert>}
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 3, gap: 1 }}>
-        <Button variant="outline" onClick={onClose}>Cancel</Button>
+        <Button variant="outline" onClick={onClose}>{tx('Cancel', 'إلغاء')}</Button>
         <Button variant="primary" type="submit" form="create-wo-form" disabled={loading}>
-          {loading ? 'Creating…' : 'Create work order'}
+          {loading ? tx('Creating…', 'جارٍ الإنشاء…') : tx('Create work order', 'إنشاء طلب العمل')}
         </Button>
       </DialogActions>
     </Dialog>
@@ -101,6 +102,7 @@ function CreateWoModal({ onClose, onCreated }: { onClose: () => void; onCreated:
 
 // ─── Resolve Problem modal ────────────────────────────────────────────────────
 function ResolveProblemModal({ problem, onClose, onResolved }: { problem: ProblemRecord; onClose: () => void; onResolved: () => void }) {
+  const { tx } = useLocale();
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -113,23 +115,23 @@ function ResolveProblemModal({ problem, onClose, onResolved }: { problem: Proble
 
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: '20px' } } }}>
-      <DialogTitle sx={{ fontWeight: 700 }}>Resolve problem</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 700 }}>{tx('Resolve problem', 'حل المشكلة')}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
           {problem.category} — {problem.description}
         </Typography>
         <TextField
-          label="Resolution notes"
+          label={tx('Resolution notes', 'ملاحظات الحل')}
           multiline rows={3}
           value={notes} onChange={(e) => setNotes(e.target.value)}
           required fullWidth size="small"
-          placeholder="Describe how this was resolved…"
+          placeholder={tx('Describe how this was resolved…', 'صف كيف تم حل المشكلة…')}
         />
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 3, gap: 1 }}>
-        <Button variant="outline" onClick={onClose}>Cancel</Button>
+        <Button variant="outline" onClick={onClose}>{tx('Cancel', 'إلغاء')}</Button>
         <Button variant="primary" type="button" disabled={loading} onClick={submit as unknown as React.MouseEventHandler<HTMLButtonElement>}>
-          {loading ? 'Saving…' : 'Mark resolved'}
+          {loading ? tx('Saving…', 'جارٍ الحفظ…') : tx('Mark resolved', 'تعليم كمحلولة')}
         </Button>
       </DialogActions>
     </Dialog>
@@ -146,7 +148,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 export default function AdminPage() {
-  const { t } = useLocale();
+  const { t, tx, v } = useLocale();
   const [orders, setOrders] = useState<WorkOrder[]>([]);
   const [problems, setProblems] = useState<ProblemRecord[]>([]);
   const [zones, setZones] = useState<Zone[]>([]);
@@ -203,7 +205,7 @@ export default function AdminPage() {
             address: { label: r.addressLabel || 'Home', addressLine: r.addressLine || '', city: r.city || 'Riyadh' },
           },
         });
-      } catch (e) { errors.push(`Row ${i + 2}: ${e instanceof Error ? e.message : 'Failed'}`); }
+      } catch (e) { errors.push(`${tx('Row', 'الصف')} ${i + 2}: ${e instanceof Error ? e.message : tx('Failed', 'فشلت العملية')}`); }
       setImportProgress({ total: rows.length, done: i + 1 });
     }
     setImportResult({ total: rows.length, ok: rows.length - errors.length, errors });
@@ -234,7 +236,7 @@ export default function AdminPage() {
         <div className="flex flex-wrap items-center gap-2">
           <ExportButton onExport={handleExport} disabled={orders.length === 0} />
           <ImportButton onFile={handleImportFile} />
-          <TemplateButton label="CSV template" filename="work-orders-template.csv" headers={WO_CSV_HEADERS} />
+          <TemplateButton label={tx('CSV template', 'نموذج CSV')} filename="work-orders-template.csv" headers={WO_CSV_HEADERS} />
           <Button variant="primary" onClick={() => setShowCreate(true)}>+ {t('admin.createWo')}</Button>
         </div>
       </div>
@@ -302,7 +304,7 @@ export default function AdminPage() {
                           </TableCell>
                           <TableCell sx={{ fontSize: '0.8rem', color: 'text.secondary' }}>{o.endCustomer?.fullName ?? '—'}</TableCell>
                           <TableCell sx={{ fontSize: '0.8rem', color: 'text.secondary' }}>
-                            {o.currentStage ? STAGE_LABELS[o.currentStage] ?? o.currentStage : '—'}
+                            {o.currentStage ? v(STAGE_LABELS[o.currentStage] ?? o.currentStage) : '—'}
                           </TableCell>
                           <TableCell><SlaBadge state={state} remainingLabel={slaRemaining(o)} /></TableCell>
                           <TableCell>
@@ -334,12 +336,12 @@ export default function AdminPage() {
                   return (
                     <li key={z.id} className="flex items-center justify-between rounded-xl border border-border px-4 py-3">
                       <div>
-                        <p className="text-sm font-semibold">{z.name}</p>
+                        <p className="text-sm font-semibold">{v(z.name)}</p>
                         <p className="text-xs text-foreground/50">{z.dfps.map((d) => d.name).join(', ')}</p>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm font-semibold">{zo.length} WOs</p>
-                        {zb.length > 0 && <p className="text-xs font-medium text-status-breached">{zb.length} breached</p>}
+                        <p className="text-sm font-semibold">{zo.length} {tx('WOs', 'طلبات')}</p>
+                        {zb.length > 0 && <p className="text-xs font-medium text-status-breached">{zb.length} {tx('breached', 'متجاوز')}</p>}
                       </div>
                     </li>
                   );
@@ -351,10 +353,10 @@ export default function AdminPage() {
           <Card className={openProblems.length > 0 ? 'border-status-at-risk/30' : ''}>
             <CardHeader>
               <CardTitle>{t('admin.problems')}</CardTitle>
-              <span className="text-xs text-foreground/50">{openProblems.length} open</span>
+              <span className="text-xs text-foreground/50">{openProblems.length} {tx('open', 'مفتوحة')}</span>
             </CardHeader>
             {loading ? <p className="text-sm text-foreground/40">…</p> : problems.length === 0 ? (
-              <p className="text-sm text-foreground/40 py-2">No open problems</p>
+              <p className="text-sm text-foreground/40 py-2">{tx('No open problems', 'لا توجد مشكلات مفتوحة')}</p>
             ) : (
               <ul className="space-y-2">
                 {problems.slice(0, 5).map((p) => (
@@ -366,9 +368,9 @@ export default function AdminPage() {
                         <p className="text-xs text-foreground/50 line-clamp-1">{p.description}</p>
                       </div>
                       <div className="flex flex-col items-end gap-1.5">
-                        <Chip label={p.status.replace('_', ' ')} size="small" sx={{ fontWeight: 600, fontSize: '0.65rem', color: STATUS_COLORS[p.status] ?? '#6b5d80', bgcolor: `${STATUS_COLORS[p.status] ?? '#6b5d80'}18` }} />
+                        <Chip label={v(p.status)} size="small" sx={{ fontWeight: 600, fontSize: '0.65rem', color: STATUS_COLORS[p.status] ?? '#6b5d80', bgcolor: `${STATUS_COLORS[p.status] ?? '#6b5d80'}18` }} />
                         {p.status !== 'resolved' && (
-                          <Button variant="ghost" className="text-xs px-2 py-0.5" onClick={() => setResolvingProblem(p)}>Resolve</Button>
+                          <Button variant="ghost" className="text-xs px-2 py-0.5" onClick={() => setResolvingProblem(p)}>{t('action.resolve')}</Button>
                         )}
                       </div>
                     </div>

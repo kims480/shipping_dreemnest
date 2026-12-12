@@ -9,17 +9,19 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 import { ExportButton } from "@/components/ui/io-buttons";
 import { exportCsv } from "@/lib/csv";
+import { useLocale } from "@/lib/locale";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function fmtHours(h: number | null): string {
+function fmtHours(h: number | null, ar = false): string {
   if (h === null) return '—';
-  if (h < 1) return `${Math.round(h * 60)}m`;
-  return `${h.toFixed(1)}h`;
+  if (h < 1) return `${Math.round(h * 60)}${ar ? ' د' : 'm'}`;
+  return `${h.toFixed(1)}${ar ? ' س' : 'h'}`;
 }
 
 function Spinner() {
-  return <p className="py-12 text-center text-sm text-foreground/40">Loading…</p>;
+  const { t } = useLocale();
+  return <p className="py-12 text-center text-sm text-foreground/40">{t('label.loading')}</p>;
 }
 
 // ─── Mini bar chart (CSS-only) ────────────────────────────────────────────────
@@ -43,7 +45,7 @@ function BarChart({
         const pct = Math.round((val / max) * 100);
         return (
           <div key={i} className="flex items-center gap-3">
-            <span className="w-32 shrink-0 truncate text-xs text-foreground/60 text-right">
+            <span className="w-32 shrink-0 truncate text-xs text-foreground/60 text-end">
               {String(d[labelKey])}
             </span>
             <div className="flex-1 h-5 bg-surface-muted rounded-full overflow-hidden">
@@ -52,7 +54,7 @@ function BarChart({
                 style={{ width: `${pct}%` }}
               />
             </div>
-            <span className="w-10 shrink-0 text-xs font-semibold text-foreground/70 text-right">
+            <span className="w-10 shrink-0 text-xs font-semibold text-foreground/70 text-end">
               {val}
             </span>
           </div>
@@ -65,13 +67,14 @@ function BarChart({
 // ─── Volume trend (14-day sparkline) ─────────────────────────────────────────
 
 function VolumeTrend({ trend }: { trend: AnalyticsDashboard['volumeTrend'] }) {
+  const { tx } = useLocale();
   const max = Math.max(...trend.map((d) => d.count), 1);
   return (
     <div className="flex items-end gap-1 h-24">
       {trend.map((d) => (
         <div key={d.date} className="flex-1 flex flex-col items-center gap-0.5 group relative">
           <div className="absolute bottom-7 hidden group-hover:block bg-foreground text-white text-xs rounded px-1.5 py-0.5 whitespace-nowrap z-10">
-            {d.date.slice(5)}: {d.count} WOs, {d.delivered} del.
+            {d.date.slice(5)}: {tx(`${d.count} WOs, ${d.delivered} del.`, `${d.count} طلب، ${d.delivered} مُسلّم`)}
           </div>
           <div
             className="w-full rounded-t-sm bg-brand-purple/30 transition-all"
@@ -95,6 +98,8 @@ function VolumeTrend({ trend }: { trend: AnalyticsDashboard['volumeTrend'] }) {
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function ReportsPage() {
+  const { t, tx, v, locale } = useLocale();
+  const ar = locale === 'ar';
   const [data, setData] = useState<AnalyticsDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -105,7 +110,7 @@ export default function ReportsPage() {
     try {
       setData(await api.getAnalyticsDashboard());
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load');
+      setError(e instanceof Error ? e.message : tx('Failed to load', 'تعذّر التحميل'));
     } finally {
       setLoading(false);
     }
@@ -119,16 +124,16 @@ export default function ReportsPage() {
     <div className="mx-auto max-w-6xl px-6 py-8 sm:px-10">
       <div className="mb-8 flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Analytics & Reports</h1>
+          <h1 className="text-2xl font-bold">{t('reports.title')}</h1>
           <p className="mt-1 text-sm text-foreground/60">
-            SLA compliance, stage cycle times, zone performance, and problem trends.
+            {t('reports.subtitle')}
           </p>
         </div>
         <div className="flex items-center gap-2">
           {data && (
             <>
               <ExportButton
-                label="Export zones"
+                label={tx('Export zones', 'تصدير المناطق')}
                 onExport={() => {
                   exportCsv(`zone-performance-${new Date().toISOString().slice(0, 10)}.csv`,
                     ['zoneName', 'woCount', 'slaBreachCount', 'slaBreachRate', 'avgCompletionHours'],
@@ -136,7 +141,7 @@ export default function ReportsPage() {
                 }}
               />
               <ExportButton
-                label="Export trend"
+                label={tx('Export trend', 'تصدير الاتجاه')}
                 onExport={() => {
                   exportCsv(`volume-trend-${new Date().toISOString().slice(0, 10)}.csv`,
                     ['date', 'count', 'delivered', 'breached'],
@@ -149,7 +154,7 @@ export default function ReportsPage() {
             onClick={load}
             className="text-xs text-foreground/40 hover:text-foreground transition-colors"
           >
-            Refresh
+            {t('reports.refresh')}
           </button>
         </div>
       </div>
@@ -167,12 +172,12 @@ export default function ReportsPage() {
           {/* ── Overview KPIs ─────────────────────────────────────────────── */}
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
             {[
-              { label: 'Total WOs', value: ov!.total, color: 'text-brand-purple' },
-              { label: 'SLA Compliance', value: `${ov!.slaComplianceRate}%`, color: ov!.slaComplianceRate >= 90 ? 'text-status-on-track' : 'text-status-breached' },
-              { label: 'Avg Completion', value: fmtHours(ov!.avgCompletionHours), color: 'text-foreground' },
-              { label: 'Delivered Today', value: ov!.deliveredToday, color: 'text-status-on-track' },
-              { label: 'This Week', value: ov!.deliveredThisWeek, color: 'text-brand-purple' },
-              { label: 'Open Problems', value: (data.problemAnalytics.byStatus['open'] ?? 0) + (data.problemAnalytics.byStatus['in_review'] ?? 0) + (data.problemAnalytics.byStatus['escalated'] ?? 0), color: 'text-status-at-risk' },
+              { label: t('reports.totalWos'), value: ov!.total, color: 'text-brand-purple' },
+              { label: t('reports.slaCompliance'), value: `${ov!.slaComplianceRate}%`, color: ov!.slaComplianceRate >= 90 ? 'text-status-on-track' : 'text-status-breached' },
+              { label: t('reports.avgCompletion'), value: fmtHours(ov!.avgCompletionHours, ar), color: 'text-foreground' },
+              { label: t('reports.deliveredToday'), value: ov!.deliveredToday, color: 'text-status-on-track' },
+              { label: t('reports.thisWeek'), value: ov!.deliveredThisWeek, color: 'text-brand-purple' },
+              { label: t('reports.openProblems'), value: (data.problemAnalytics.byStatus['open'] ?? 0) + (data.problemAnalytics.byStatus['in_review'] ?? 0) + (data.problemAnalytics.byStatus['escalated'] ?? 0), color: 'text-status-at-risk' },
             ].map(({ label, value, color }) => (
               <Card key={label} className="text-center">
                 <p className="text-xs text-foreground/50 font-medium uppercase tracking-wide mb-1">{label}</p>
@@ -184,17 +189,17 @@ export default function ReportsPage() {
           {/* ── Status breakdown + Volume trend ───────────────────────────── */}
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
-              <CardHeader><CardTitle>Status breakdown</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{t('reports.statusBreakdown')}</CardTitle></CardHeader>
               <BarChart
-                data={Object.entries(ov!.byStatus).map(([k, v]) => ({ label: k.replace('_', ' '), count: v }))}
+                data={Object.entries(ov!.byStatus).map(([k, n]) => ({ label: ar ? v(k) : k.replace('_', ' '), count: n }))}
                 labelKey="label"
                 valueKey="count"
               />
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>Volume trend (14 days)</CardTitle>
-                <span className="text-xs text-foreground/40">Purple = total · Red overlay = breached</span>
+                <CardTitle>{t('reports.volumeTrend')}</CardTitle>
+                <span className="text-xs text-foreground/40">{t('reports.volumeHint')}</span>
               </CardHeader>
               <VolumeTrend trend={data.volumeTrend} />
             </Card>
@@ -202,29 +207,29 @@ export default function ReportsPage() {
 
           {/* ── Zone performance ───────────────────────────────────────────── */}
           <Card>
-            <CardHeader><CardTitle>Zone performance</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{t('reports.zonePerf')}</CardTitle></CardHeader>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border text-left text-xs text-foreground/50 uppercase tracking-wide">
-                    <th className="pb-3 pr-6 font-medium">Zone</th>
-                    <th className="pb-3 pr-6 font-medium">WOs</th>
-                    <th className="pb-3 pr-6 font-medium">SLA Breaches</th>
-                    <th className="pb-3 pr-6 font-medium">Breach rate</th>
-                    <th className="pb-3 font-medium">Avg completion</th>
+                  <tr className="border-b border-border text-start text-xs text-foreground/50 uppercase tracking-wide">
+                    <th className="pb-3 pe-6 font-medium">{t('reports.zone')}</th>
+                    <th className="pb-3 pe-6 font-medium">{t('reports.wos')}</th>
+                    <th className="pb-3 pe-6 font-medium">{t('reports.slaBreaches')}</th>
+                    <th className="pb-3 pe-6 font-medium">{t('reports.breachRate')}</th>
+                    <th className="pb-3 font-medium">{t('reports.avgCompl')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {data.zonePerformance.map((z) => (
                     <tr key={z.zoneId} className="hover:bg-surface-muted/40">
-                      <td className="py-3 pr-6 font-semibold">{z.zoneName}</td>
-                      <td className="py-3 pr-6">{z.woCount}</td>
-                      <td className="py-3 pr-6">
+                      <td className="py-3 pe-6 font-semibold">{v(z.zoneName)}</td>
+                      <td className="py-3 pe-6">{z.woCount}</td>
+                      <td className="py-3 pe-6">
                         <span className={cn(z.slaBreachCount > 0 ? 'text-status-breached font-semibold' : 'text-foreground/50')}>
                           {z.slaBreachCount}
                         </span>
                       </td>
-                      <td className="py-3 pr-6">
+                      <td className="py-3 pe-6">
                         <div className="flex items-center gap-2">
                           <div className="w-20 h-2 bg-surface-muted rounded-full overflow-hidden">
                             <div
@@ -235,11 +240,11 @@ export default function ReportsPage() {
                           <span className="text-xs font-semibold">{z.slaBreachRate}%</span>
                         </div>
                       </td>
-                      <td className="py-3">{fmtHours(z.avgCompletionHours)}</td>
+                      <td className="py-3">{fmtHours(z.avgCompletionHours, ar)}</td>
                     </tr>
                   ))}
                   {data.zonePerformance.length === 0 && (
-                    <tr><td colSpan={5} className="py-6 text-center text-sm text-foreground/40">No zone data yet.</td></tr>
+                    <tr><td colSpan={5} className="py-6 text-center text-sm text-foreground/40">{t('reports.noZone')}</td></tr>
                   )}
                 </tbody>
               </table>
@@ -248,32 +253,32 @@ export default function ReportsPage() {
 
           {/* ── Stage cycle times ──────────────────────────────────────────── */}
           <Card>
-            <CardHeader><CardTitle>Stage cycle times</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{t('reports.stageCycle')}</CardTitle></CardHeader>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border text-left text-xs text-foreground/50 uppercase tracking-wide">
-                    <th className="pb-3 pr-6 font-medium">Stage</th>
-                    <th className="pb-3 pr-6 font-medium">Samples</th>
-                    <th className="pb-3 font-medium">Avg time in stage</th>
+                  <tr className="border-b border-border text-start text-xs text-foreground/50 uppercase tracking-wide">
+                    <th className="pb-3 pe-6 font-medium">{t('reports.stage')}</th>
+                    <th className="pb-3 pe-6 font-medium">{t('reports.samples')}</th>
+                    <th className="pb-3 font-medium">{t('reports.avgTime')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {data.stageCycleTimes.map((s) => (
                     <tr key={s.stage} className="hover:bg-surface-muted/40">
-                      <td className="py-3 pr-6 font-medium">
-                        {STAGE_LABELS[s.stage as EFlowStageName] ?? s.stage}
+                      <td className="py-3 pe-6 font-medium">
+                        {v(STAGE_LABELS[s.stage as EFlowStageName] ?? s.stage)}
                       </td>
-                      <td className="py-3 pr-6 text-foreground/60">{s.count}</td>
+                      <td className="py-3 pe-6 text-foreground/60">{s.count}</td>
                       <td className="py-3">
                         <span className={cn('font-semibold', s.avgHours !== null && s.avgHours > 12 ? 'text-status-at-risk' : 'text-foreground')}>
-                          {fmtHours(s.avgHours)}
+                          {fmtHours(s.avgHours, ar)}
                         </span>
                       </td>
                     </tr>
                   ))}
                   {data.stageCycleTimes.length === 0 && (
-                    <tr><td colSpan={3} className="py-6 text-center text-sm text-foreground/40">No stage timing data yet.</td></tr>
+                    <tr><td colSpan={3} className="py-6 text-center text-sm text-foreground/40">{t('reports.noStage')}</td></tr>
                   )}
                 </tbody>
               </table>
@@ -284,20 +289,20 @@ export default function ReportsPage() {
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Problems by status</CardTitle>
-                <span className="text-xs text-foreground/40">Avg resolution: {fmtHours(data.problemAnalytics.avgResolutionHours)}</span>
+                <CardTitle>{t('reports.problemsByStatus')}</CardTitle>
+                <span className="text-xs text-foreground/40">{t('reports.avgResolution')}: {fmtHours(data.problemAnalytics.avgResolutionHours, ar)}</span>
               </CardHeader>
               <BarChart
-                data={Object.entries(data.problemAnalytics.byStatus).map(([k, v]) => ({ label: k.replace('_', ' '), count: v }))}
+                data={Object.entries(data.problemAnalytics.byStatus).map(([k, n]) => ({ label: ar ? v(k) : k.replace('_', ' '), count: n }))}
                 labelKey="label"
                 valueKey="count"
                 color="bg-status-at-risk"
               />
             </Card>
             <Card>
-              <CardHeader><CardTitle>Problems by source</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{t('reports.problemsBySource')}</CardTitle></CardHeader>
               <BarChart
-                data={Object.entries(data.problemAnalytics.bySource).map(([k, v]) => ({ label: k.replace(/_/g, ' '), count: v }))}
+                data={Object.entries(data.problemAnalytics.bySource).map(([k, n]) => ({ label: ar ? v(k) : k.replace(/_/g, ' '), count: n }))}
                 labelKey="label"
                 valueKey="count"
                 color="bg-status-breached/70"

@@ -10,6 +10,7 @@ import LinearProgress from '@mui/material/LinearProgress';
 import Alert from '@mui/material/Alert';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
+import { useLocale } from "@/lib/locale";
 import Snackbar from '@mui/material/Snackbar';
 import SvgIcon from '@mui/material/SvgIcon';
 import IconButton from '@mui/material/IconButton';
@@ -27,6 +28,7 @@ export interface ImportResult {
 
 export function ImportResultToast({ result, onDismiss }: { result: ImportResult; onDismiss: () => void }) {
   const success = result.errors.length === 0;
+  const { tx } = useLocale();
   return (
     <Snackbar
       open
@@ -40,13 +42,13 @@ export function ImportResultToast({ result, onDismiss }: { result: ImportResult;
         sx={{ width: '100%', maxWidth: 400 }}
       >
         <Typography variant="body2" sx={{ fontWeight: 600 }}>
-          Import complete: {result.ok}/{result.total} succeeded
+          {tx(`Import complete: ${result.ok}/${result.total} succeeded`, `اكتمل الاستيراد: نجح ${result.ok} من ${result.total}`)}
         </Typography>
         {result.errors.slice(0, 3).map((e, i) => (
           <Typography key={i} variant="caption" sx={{ display: 'block', color: 'error.main' }}>{e}</Typography>
         ))}
         {result.errors.length > 3 && (
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>+{result.errors.length - 3} more errors</Typography>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>{tx(`+${result.errors.length - 3} more errors`, `+${result.errors.length - 3} أخطاء أخرى`)}</Typography>
         )}
       </Alert>
     </Snackbar>
@@ -61,7 +63,8 @@ interface ExportButtonProps {
   disabled?: boolean;
 }
 
-export function ExportButton({ label = 'Export CSV', onExport, disabled }: ExportButtonProps) {
+export function ExportButton({ label, onExport, disabled }: ExportButtonProps) {
+  const { tx } = useLocale();
   return (
     <MuiButton
       variant="outlined"
@@ -71,7 +74,7 @@ export function ExportButton({ label = 'Export CSV', onExport, disabled }: Expor
       disabled={disabled}
       sx={{ textTransform: 'none', fontWeight: 600, borderRadius: '10px', borderColor: 'divider', color: 'text.secondary', '&:hover': { borderColor: 'primary.main', color: 'primary.main' } }}
     >
-      {label}
+      {label ?? tx('Export CSV', 'تصدير CSV')}
     </MuiButton>
   );
 }
@@ -85,7 +88,8 @@ interface ImportButtonProps {
   loading?: boolean;
 }
 
-export function ImportButton({ label = 'Import CSV', accept = '.csv', onFile, loading }: ImportButtonProps) {
+export function ImportButton({ label, accept = '.csv', onFile, loading }: ImportButtonProps) {
+  const { tx } = useLocale();
   const ref = useRef<HTMLInputElement>(null);
 
   async function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -106,7 +110,7 @@ export function ImportButton({ label = 'Import CSV', accept = '.csv', onFile, lo
         disabled={loading}
         sx={{ textTransform: 'none', fontWeight: 600, borderRadius: '10px', borderColor: 'divider', color: 'text.secondary', '&:hover': { borderColor: 'primary.main', color: 'primary.main' } }}
       >
-        {loading ? 'Importing…' : label}
+        {loading ? tx('Importing…', 'جارٍ الاستيراد…') : (label ?? tx('Import CSV', 'استيراد CSV'))}
       </MuiButton>
     </>
   );
@@ -149,13 +153,14 @@ export function ImportProgressModal({
 }) {
   const pct = total > 0 && done !== null ? Math.round((done / total) * 100) : 0;
   const complete = done !== null && done === total;
+  const { tx } = useLocale();
 
   return (
     <Dialog open maxWidth="xs" fullWidth slotProps={{ paper: { sx: { borderRadius: '20px' } } }}>
-      <DialogTitle sx={{ fontWeight: 700 }}>Importing…</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 700 }}>{tx('Importing…', 'جارٍ الاستيراد…')}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-          {done !== null ? `${done} / ${total} rows processed` : `Preparing ${total} rows…`}
+          {done !== null ? tx(`${done} / ${total} rows processed`, `تمت معالجة ${done} من ${total} صف`) : tx(`Preparing ${total} rows…`, `جارٍ تجهيز ${total} صف…`)}
         </Typography>
         <LinearProgress
           variant={done !== null ? 'determinate' : 'indeterminate'}
@@ -166,7 +171,7 @@ export function ImportProgressModal({
       {complete && (
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <MuiButton variant="contained" onClick={onClose} fullWidth sx={{ textTransform: 'none', fontWeight: 600, borderRadius: '10px' }}>
-            Done
+            {tx('Done', 'تم')}
           </MuiButton>
         </DialogActions>
       )}

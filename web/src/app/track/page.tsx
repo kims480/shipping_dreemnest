@@ -28,9 +28,18 @@ import SearchIcon from '@mui/icons-material/Search';
 const NEW_FLOW: EFlowStageName[] = ['wo_created', 'pickup_from_store', 'warehouse_inbound', 'warehouse_outbound', 'out_for_delivery', 'delivered'];
 const RETURN_FLOW: EFlowStageName[] = ['wo_created', 'pickup_from_customer', 'warehouse_inbound', 'warehouse_outbound', 'out_for_delivery_to_store', 'delivered'];
 
+const COMPLAINT_CATEGORIES = [
+  { en: 'Delivery Delay', ar: 'تأخر التسليم' },
+  { en: 'Wrong Item', ar: 'منتج خاطئ' },
+  { en: 'Damaged Package', ar: 'طرد تالف' },
+  { en: 'Driver Behavior', ar: 'سلوك السائق' },
+  { en: 'Other', ar: 'أخرى' },
+];
+
 // ─── Rating Modal ─────────────────────────────────────────────────────────────
 
 function RateModal({ wo, onClose, onRated }: { wo: WorkOrder; onClose: () => void; onRated: () => void }) {
+  const { tx } = useLocale();
   const [score, setScore] = useState(5);
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
@@ -41,30 +50,30 @@ function RateModal({ wo, onClose, onRated }: { wo: WorkOrder; onClose: () => voi
     try {
       const dto: SubmitRatingDto = { workOrderId: wo.id, score, comment: comment || undefined };
       await api.submitRating(dto); onRated(); onClose();
-    } catch (e) { setErr(e instanceof Error ? e.message : 'Failed'); }
+    } catch (e) { setErr(e instanceof Error ? e.message : tx('Failed', 'فشلت العملية')); }
     finally { setLoading(false); }
   }
 
   return (
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth slotProps={{ paper: { sx: { borderRadius: '20px' } } }}>
-      <DialogTitle sx={{ fontWeight: 700 }}>Rate your delivery</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 700 }}>{tx('Rate your delivery', 'قيّم تجربة التسليم')}</DialogTitle>
       <DialogContent>
         <Stack component="form" id="rate-form" onSubmit={submit} spacing={2} sx={{ pt: 1 }}>
           <Box>
-            <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 1 }}>Your score</Typography>
-            <ToggleButtonGroup value={score} exclusive onChange={(_, v) => { if (v !== null) setScore(v); }} fullWidth size="small"
+            <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 1 }}>{tx('Your score', 'تقييمك')}</Typography>
+            <ToggleButtonGroup value={score} exclusive onChange={(_, val) => { if (val !== null) setScore(val); }} fullWidth size="small"
               sx={{ '& .MuiToggleButton-root': { fontWeight: 700, border: '1px solid #ddd6e8 !important', '&.Mui-selected': { bgcolor: 'primary.main', color: 'white', borderColor: 'primary.main !important' } } }}
             >
               {[1, 2, 3, 4, 5].map((s) => <ToggleButton key={s} value={s}>{s}★</ToggleButton>)}
             </ToggleButtonGroup>
           </Box>
-          <TextField label="Comment (optional)" multiline rows={3} value={comment} onChange={(e) => setComment(e.target.value)} size="small" placeholder="How was your delivery experience?" />
+          <TextField label={tx('Comment (optional)', 'تعليق (اختياري)')} multiline rows={3} value={comment} onChange={(e) => setComment(e.target.value)} size="small" placeholder={tx('How was your delivery experience?', 'كيف كانت تجربة التسليم؟')} />
           {err && <Alert severity="error">{err}</Alert>}
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 3, gap: 1 }}>
-        <Button variant="outline" onClick={onClose}>Cancel</Button>
-        <Button variant="accent" type="submit" form="rate-form" disabled={loading}>{loading ? 'Sending…' : 'Submit rating'}</Button>
+        <Button variant="outline" onClick={onClose}>{tx('Cancel', 'إلغاء')}</Button>
+        <Button variant="accent" type="submit" form="rate-form" disabled={loading}>{loading ? tx('Sending…', 'جارٍ الإرسال…') : tx('Submit rating', 'إرسال التقييم')}</Button>
       </DialogActions>
     </Dialog>
   );
@@ -73,6 +82,7 @@ function RateModal({ wo, onClose, onRated }: { wo: WorkOrder; onClose: () => voi
 // ─── Complaint Modal ──────────────────────────────────────────────────────────
 
 function ComplaintModal({ wo, onClose, onSubmitted }: { wo: WorkOrder; onClose: () => void; onSubmitted: () => void }) {
+  const { tx } = useLocale();
   const [category, setCategory] = useState('Delivery Delay');
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
@@ -83,25 +93,25 @@ function ComplaintModal({ wo, onClose, onSubmitted }: { wo: WorkOrder; onClose: 
     try {
       const dto: RaiseProblemDto = { workOrderId: wo.id, source: 'end_customer_complaint', category, description };
       await api.raiseProblem(dto); onSubmitted(); onClose();
-    } catch (e) { setErr(e instanceof Error ? e.message : 'Failed'); }
+    } catch (e) { setErr(e instanceof Error ? e.message : tx('Failed', 'فشلت العملية')); }
     finally { setLoading(false); }
   }
 
   return (
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth slotProps={{ paper: { sx: { borderRadius: '20px' } } }}>
-      <DialogTitle sx={{ fontWeight: 700 }}>Raise a complaint</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 700 }}>{tx('Raise a complaint', 'تقديم شكوى')}</DialogTitle>
       <DialogContent>
         <Stack component="form" id="complaint-form" onSubmit={submit} spacing={2} sx={{ pt: 1 }}>
-          <TextField select label="Category" value={category} onChange={(e) => setCategory(e.target.value)} size="small">
-            {['Delivery Delay', 'Wrong Item', 'Damaged Package', 'Driver Behavior', 'Other'].map((c) => <MenuItem key={c} value={c}>{c}</MenuItem>)}
+          <TextField select label={tx('Category', 'الفئة')} value={category} onChange={(e) => setCategory(e.target.value)} size="small">
+            {COMPLAINT_CATEGORIES.map((c) => <MenuItem key={c.en} value={c.en}>{tx(c.en, c.ar)}</MenuItem>)}
           </TextField>
-          <TextField label="Details" multiline rows={4} required value={description} onChange={(e) => setDescription(e.target.value)} size="small" placeholder="Describe what happened…" />
+          <TextField label={tx('Details', 'التفاصيل')} multiline rows={4} required value={description} onChange={(e) => setDescription(e.target.value)} size="small" placeholder={tx('Describe what happened…', 'صف ما حدث…')} />
           {err && <Alert severity="error">{err}</Alert>}
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 3, gap: 1 }}>
-        <Button variant="outline" onClick={onClose}>Cancel</Button>
-        <Button variant="primary" type="submit" form="complaint-form" disabled={loading}>{loading ? 'Submitting…' : 'Submit complaint'}</Button>
+        <Button variant="outline" onClick={onClose}>{tx('Cancel', 'إلغاء')}</Button>
+        <Button variant="primary" type="submit" form="complaint-form" disabled={loading}>{loading ? tx('Submitting…', 'جارٍ الإرسال…') : tx('Submit complaint', 'إرسال الشكوى')}</Button>
       </DialogActions>
     </Dialog>
   );
@@ -126,7 +136,7 @@ function StageDot({ status }: { status: 'done' | 'active' | 'pending' }) {
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function TrackPage() {
-  const { t } = useLocale();
+  const { t, tx, v, dateLocale } = useLocale();
   const [query, setQuery] = useState('');
   const [wo, setWo] = useState<WorkOrder | null>(null);
   const [loading, setLoading] = useState(false);
@@ -141,9 +151,9 @@ export default function TrackPage() {
     setLoading(true); setErr(null); setWo(null); setSuccessMsg(null);
     try {
       const results = await api.getWorkOrders({ reference: query.trim() });
-      if (results.length === 0) setErr(`No work order found for "${query.trim()}"`);
+      if (results.length === 0) setErr(tx(`No work order found for "${query.trim()}"`, `لا يوجد طلب بالرقم "${query.trim()}"`));
       else setWo(results[0]);
-    } catch (e) { setErr(e instanceof Error ? e.message : 'Search failed'); }
+    } catch (e) { setErr(e instanceof Error ? e.message : tx('Search failed', 'فشل البحث')); }
     finally { setLoading(false); }
   }
 
@@ -163,13 +173,13 @@ export default function TrackPage() {
     if (!stage) return null;
     const ts = stage.completedAt ?? stage.enteredAt;
     if (!ts) return null;
-    return new Date(ts).toLocaleString('en-SA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return new Date(ts).toLocaleString(dateLocale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   }
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-10 sm:px-10">
-      {wo && rateOpen && <RateModal wo={wo} onClose={() => setRateOpen(false)} onRated={() => setSuccessMsg('Thank you for your rating!')} />}
-      {wo && complaintOpen && <ComplaintModal wo={wo} onClose={() => setComplaintOpen(false)} onSubmitted={() => setSuccessMsg('Complaint received — our team will follow up within 2 hours.')} />}
+      {wo && rateOpen && <RateModal wo={wo} onClose={() => setRateOpen(false)} onRated={() => setSuccessMsg(tx('Thank you for your rating!', 'شكرًا لتقييمك!'))} />}
+      {wo && complaintOpen && <ComplaintModal wo={wo} onClose={() => setComplaintOpen(false)} onSubmitted={() => setSuccessMsg(tx('Complaint received — our team will follow up within 2 hours.', 'تم استلام الشكوى — سيتابعها فريقنا خلال ساعتين.'))} />}
 
       {/* Search */}
       <Box sx={{ mb: 5 }}>
@@ -193,31 +203,31 @@ export default function TrackPage() {
         <>
           {/* Order header */}
           <Card className="mb-6">
-            <CardHeader><CardTitle>Order details</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{tx('Order details', 'تفاصيل الطلب')}</CardTitle></CardHeader>
             <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', alignItems: 'center', mb: 2 }}>
               <Typography variant="h5" sx={{ fontWeight: 800, color: 'primary.main' }}>{wo.reference}</Typography>
               <WorkOrderBadge type={wo.type} />
               {wo.status !== 'delivered' && <SlaBadge state={slaState(wo)} remainingLabel={slaRemaining(wo)} />}
               {wo.status === 'delivered' && (
                 <Box sx={{ borderRadius: 99, bgcolor: 'rgba(47,158,100,0.15)', px: 1.5, py: 0.5 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: 'success.main' }}>Delivered</Typography>
+                  <Typography variant="caption" sx={{ fontWeight: 700, color: 'success.main' }}>{t('label.delivered')}</Typography>
                 </Box>
               )}
             </Stack>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2 }}>
               {[
-                { label: 'Recipient', value: wo.endCustomer?.fullName ?? '—' },
-                { label: 'Phone', value: wo.endCustomer?.phone ?? '—' },
-                { label: 'Merchant', value: wo.merchantName },
+                { label: tx('Recipient', 'المستلم'), value: wo.endCustomer?.fullName ?? '—' },
+                { label: t('label.phone'), value: wo.endCustomer?.phone ?? '—' },
+                { label: t('label.merchant'), value: wo.merchantName },
               ].map(({ label, value }) => (
                 <Box key={label}>
                   <Typography variant="caption" sx={{ fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'text.secondary', display: 'block', mb: 0.25 }}>{label}</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>{value}</Typography>
+                  <Typography variant="body2" dir="auto" sx={{ fontWeight: 600 }}>{value}</Typography>
                 </Box>
               ))}
               {wo.deliveryAddress && (
                 <Box sx={{ gridColumn: '1 / -1' }}>
-                  <Typography variant="caption" sx={{ fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'text.secondary', display: 'block', mb: 0.25 }}>Delivery address</Typography>
+                  <Typography variant="caption" sx={{ fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'text.secondary', display: 'block', mb: 0.25 }}>{tx('Delivery address', 'عنوان التسليم')}</Typography>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>{wo.deliveryAddress.addressLine}, {wo.deliveryAddress.city}</Typography>
                 </Box>
               )}
@@ -226,7 +236,7 @@ export default function TrackPage() {
 
           {/* E-flow timeline */}
           <Card className="mb-6">
-            <CardHeader><CardTitle>Delivery progress</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{tx('Delivery progress', 'مراحل التوصيل')}</CardTitle></CardHeader>
             <Box component="ol" sx={{ position: 'relative', ml: 1.5, borderLeft: '2px solid #ddd6e8', listStyle: 'none', p: 0, m: 0, mt: 1 }}>
               {flow.map((stageName) => {
                 const status = stageStatus(stageName);
@@ -237,11 +247,11 @@ export default function TrackPage() {
                     <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
                       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                         <Typography variant="body2" sx={{ fontWeight: status === 'pending' ? 400 : 600, color: status === 'active' ? 'primary.main' : status === 'done' ? 'text.primary' : 'text.disabled' }}>
-                          {STAGE_LABELS[stageName]}
+                          {v(STAGE_LABELS[stageName])}
                         </Typography>
                         {status === 'active' && (
                           <Box sx={{ borderRadius: 99, bgcolor: 'rgba(181,211,53,0.2)', px: 1, py: 0.25 }}>
-                            <Typography variant="caption" sx={{ fontWeight: 700, color: 'primary.main', fontSize: '0.65rem' }}>Now</Typography>
+                            <Typography variant="caption" sx={{ fontWeight: 700, color: 'primary.main', fontSize: '0.65rem' }}>{tx('Now', 'الآن')}</Typography>
                           </Box>
                         )}
                       </Stack>
@@ -256,14 +266,14 @@ export default function TrackPage() {
           {/* Action cards */}
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
             <Card>
-              <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.5 }}>Rate your experience</Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>Tell us how your delivery went.</Typography>
-              <Button variant="accent" className="w-full" onClick={() => setRateOpen(true)}>Rate delivery</Button>
+              <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.5 }}>{tx('Rate your experience', 'قيّم تجربتك')}</Typography>
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>{tx('Tell us how your delivery went.', 'أخبرنا كيف كانت عملية التسليم.')}</Typography>
+              <Button variant="accent" className="w-full" onClick={() => setRateOpen(true)}>{tx('Rate delivery', 'تقييم التسليم')}</Button>
             </Card>
             <Card>
-              <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.5 }}>Need help?</Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>Our team follows up within 2 hours.</Typography>
-              <Button variant="outline" className="w-full" onClick={() => setComplaintOpen(true)}>Raise complaint</Button>
+              <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.5 }}>{tx('Need help?', 'تحتاج مساعدة؟')}</Typography>
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>{tx('Our team follows up within 2 hours.', 'يتابع فريقنا خلال ساعتين.')}</Typography>
+              <Button variant="outline" className="w-full" onClick={() => setComplaintOpen(true)}>{tx('Raise complaint', 'تقديم شكوى')}</Button>
             </Card>
           </Box>
         </>

@@ -30,7 +30,7 @@ import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
 
 const EFLOW_STEPS = [
-  'WO Created', 'Pickup from Store', 'WH Inbound', 'WH Outbound', 'Out for Delivery',
+  'Order received', 'Picked up from store', 'Arrived at warehouse', 'Dispatched from warehouse', 'Out for delivery',
 ];
 
 // ─── Create-WO Modal ──────────────────────────────────────────────────────────
@@ -38,6 +38,7 @@ const EFLOW_STEPS = [
 function CreateWoModal({ defaultMerchant, onClose, onCreated }: {
   defaultMerchant: string; onClose: () => void; onCreated: () => void;
 }) {
+  const { tx } = useLocale();
   const [form, setForm] = useState({
     type: 'new' as WorkOrderType, merchantName: defaultMerchant, slaHours: '48',
     customerName: '', customerPhone: '', customerEmail: '',
@@ -56,41 +57,41 @@ function CreateWoModal({ defaultMerchant, onClose, onCreated }: {
       };
       await api.createWorkOrder(dto);
       onCreated(); onClose();
-    } catch (e) { setErr(e instanceof Error ? e.message : 'Failed'); }
+    } catch (e) { setErr(e instanceof Error ? e.message : tx('Failed', 'فشلت العملية')); }
     finally { setLoading(false); }
   }
 
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: '20px' } } }}>
-      <DialogTitle sx={{ fontWeight: 700 }}>Create shipment</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 700 }}>{tx('Create shipment', 'إنشاء شحنة')}</DialogTitle>
       <DialogContent>
         <Stack component="form" id="create-wo-form" onSubmit={submit} spacing={2} sx={{ pt: 1 }}>
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-            <TextField select label="Type" value={form.type} onChange={f('type')} size="small">
-              <MenuItem value="new">New delivery</MenuItem>
-              <MenuItem value="return">Return</MenuItem>
+            <TextField select label={tx('Type', 'النوع')} value={form.type} onChange={f('type')} size="small">
+              <MenuItem value="new">{tx('New delivery', 'توصيل جديد')}</MenuItem>
+              <MenuItem value="return">{tx('Return', 'مرتجع')}</MenuItem>
             </TextField>
-            <TextField label="SLA hours" type="number" value={form.slaHours} onChange={f('slaHours')} size="small" />
+            <TextField label={tx('SLA hours', 'ساعات مستوى الخدمة')} type="number" value={form.slaHours} onChange={f('slaHours')} size="small" />
           </Box>
-          <TextField label="Store / merchant name" value={form.merchantName} onChange={f('merchantName')} size="small" placeholder="Salla Store" />
-          <Typography variant="caption" sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'text.secondary', pt: 0.5 }}>Customer</Typography>
+          <TextField label={tx('Store / merchant name', 'اسم المتجر / التاجر')} value={form.merchantName} onChange={f('merchantName')} size="small" placeholder={tx('Salla Store', 'متجر سلة')} />
+          <Typography variant="caption" sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'text.secondary', pt: 0.5 }}>{tx('Customer', 'العميل')}</Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-            <TextField label="Full name" value={form.customerName} onChange={f('customerName')} required size="small" placeholder="Mohammed Al-Harbi" />
-            <TextField label="Phone" type="tel" value={form.customerPhone} onChange={f('customerPhone')} required size="small" placeholder="+966 5X XXX XXXX" />
+            <TextField label={tx('Full name', 'الاسم الكامل')} value={form.customerName} onChange={f('customerName')} required size="small" placeholder={tx('Mohammed Al-Harbi', 'محمد الحربي')} />
+            <TextField label={tx('Phone', 'الهاتف')} type="tel" value={form.customerPhone} onChange={f('customerPhone')} required size="small" placeholder="+966 5X XXX XXXX" />
           </Box>
-          <TextField label="Email (optional)" type="email" value={form.customerEmail} onChange={f('customerEmail')} size="small" />
-          <Typography variant="caption" sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'text.secondary', pt: 0.5 }}>Delivery address</Typography>
+          <TextField label={tx('Email (optional)', 'البريد الإلكتروني (اختياري)')} type="email" value={form.customerEmail} onChange={f('customerEmail')} size="small" />
+          <Typography variant="caption" sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'text.secondary', pt: 0.5 }}>{tx('Delivery address', 'عنوان التسليم')}</Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-            <TextField label="Label" value={form.addressLabel} onChange={f('addressLabel')} size="small" placeholder="Home" />
-            <TextField label="City" value={form.city} onChange={f('city')} size="small" placeholder="Riyadh" />
+            <TextField label={tx('Label', 'التسمية')} value={form.addressLabel} onChange={f('addressLabel')} size="small" placeholder={tx('Home', 'المنزل')} />
+            <TextField label={tx('City', 'المدينة')} value={form.city} onChange={f('city')} size="small" placeholder={tx('Riyadh', 'الرياض')} />
           </Box>
-          <TextField label="Address line" value={form.addressLine} onChange={f('addressLine')} size="small" placeholder="King Abdullah Rd, Al-Malaz" />
+          <TextField label={tx('Address line', 'العنوان')} value={form.addressLine} onChange={f('addressLine')} size="small" placeholder={tx('King Abdullah Rd, Al-Malaz', 'طريق الملك عبدالله، الملز')} />
           {err && <Alert severity="error">{err}</Alert>}
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 3, gap: 1 }}>
-        <Button variant="outline" onClick={onClose}>Cancel</Button>
-        <Button variant="primary" type="submit" form="create-wo-form" disabled={loading}>{loading ? 'Creating…' : 'Create shipment'}</Button>
+        <Button variant="outline" onClick={onClose}>{tx('Cancel', 'إلغاء')}</Button>
+        <Button variant="primary" type="submit" form="create-wo-form" disabled={loading}>{loading ? tx('Creating…', 'جارٍ الإنشاء…') : tx('Create shipment', 'إنشاء شحنة')}</Button>
       </DialogActions>
     </Dialog>
   );
@@ -100,7 +101,7 @@ function CreateWoModal({ defaultMerchant, onClose, onCreated }: {
 
 export default function MerchantPage() {
   const { user } = useAuth();
-  const { t } = useLocale();
+  const { t, tx, v, dateLocale } = useLocale();
   const [orders, setOrders] = useState<WorkOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
@@ -163,8 +164,8 @@ export default function MerchantPage() {
         <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', alignItems: 'center', mt: 1 }}>
           {EFLOW_STEPS.map((step, i) => (
             <Stack key={step} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <Chip label={step} size="small" color="primary" variant="outlined" sx={{ fontWeight: 600, fontSize: '0.75rem' }} />
-              {i < EFLOW_STEPS.length - 1 && <Typography variant="caption" sx={{ color: 'text.disabled' }}>→</Typography>}
+              <Chip label={v(step)} size="small" color="primary" variant="outlined" sx={{ fontWeight: 600, fontSize: '0.75rem' }} />
+              {i < EFLOW_STEPS.length - 1 && <Typography variant="caption" sx={{ color: 'text.disabled' }}>{tx('→', '←')}</Typography>}
             </Stack>
           ))}
         </Stack>
@@ -191,7 +192,7 @@ export default function MerchantPage() {
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  {['Reference', 'Customer', 'Created', 'Stage', 'SLA'].map((h) => (
+                  {[t('label.reference'), t('label.customer'), t('label.createdAt'), t('label.stage'), t('label.sla')].map((h) => (
                     <TableCell key={h} sx={{ fontWeight: 600, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'text.secondary', borderBottom: '2px solid #ddd6e8' }}>{h}</TableCell>
                   ))}
                 </TableRow>
@@ -210,10 +211,10 @@ export default function MerchantPage() {
                       </TableCell>
                       <TableCell sx={{ color: 'text.secondary', fontSize: '0.85rem' }}>{o.endCustomer?.fullName ?? '—'}</TableCell>
                       <TableCell sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
-                        {new Date(o.createdAt).toLocaleString('en-SA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                        {new Date(o.createdAt).toLocaleString(dateLocale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       </TableCell>
                       <TableCell sx={{ color: 'text.secondary', fontSize: '0.8rem' }}>
-                        {o.currentStage ? STAGE_LABELS[o.currentStage] ?? o.currentStage : '—'}
+                        {o.currentStage ? v(STAGE_LABELS[o.currentStage] ?? o.currentStage) : '—'}
                       </TableCell>
                       <TableCell><SlaBadge state={state} remainingLabel={remaining} /></TableCell>
                     </TableRow>

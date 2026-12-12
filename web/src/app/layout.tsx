@@ -26,16 +26,16 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" dir="ltr" className={`${inter.variable} ${plexArabic.variable} h-full antialiased`}>
       <body className="min-h-full">
         <AppRouterCacheProvider>
-          <ThemeRegistry>
-            <LocaleProvider>
+          <LocaleProvider>
+            <ThemeRegistry>
               <AuthProvider>
                 <Sidebar />
                 <main className="lg:ps-60 min-h-screen bg-[#f7f5fb]">
                   {children}
                 </main>
               </AuthProvider>
-            </LocaleProvider>
-          </ThemeRegistry>
+            </ThemeRegistry>
+          </LocaleProvider>
         </AppRouterCacheProvider>
       </body>
     </html>

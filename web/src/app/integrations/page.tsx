@@ -106,6 +106,30 @@ const INTEGRATION_GROUPS: IntegrationGroup[] = [
   },
 ];
 
+
+// Arabic text for the labels and descriptions above (keyed by the English text).
+const AR: Record<string, string> = {
+  'Payment Gateway': 'بوابة الدفع',
+  'Moyasar / HyperPay — collect online payments and reconcile COD.': 'ميسر / هايبر باي — تحصيل المدفوعات الإلكترونية وتسوية الدفع عند الاستلام.',
+  'Twilio (SMS & Voice)': 'تويليو (رسائل ومكالمات)',
+  'Send OTPs, delivery alerts, and SLA breach warnings via Twilio.': 'إرسال رموز التحقق وتنبيهات التسليم وتحذيرات تجاوز مستوى الخدمة عبر تويليو.',
+  'WhatsApp Business API': 'واجهة واتساب للأعمال',
+  'Send order status and delivery notifications via WhatsApp.': 'إرسال حالة الطلب وإشعارات التسليم عبر واتساب.',
+  'SMS Gateway': 'بوابة الرسائل النصية',
+  'Fallback SMS provider for markets outside Twilio coverage.': 'مزود رسائل احتياطي للأسواق خارج تغطية تويليو.',
+  'Salla.com Connector': 'الربط مع سلة',
+  'Receive work orders automatically from Salla merchant stores.': 'استقبال طلبات العمل تلقائيًا من متاجر سلة.',
+  'Merchant Onboarding': 'تسجيل التجار',
+  'Default settings applied when a new merchant account is created.': 'الإعدادات الافتراضية عند إنشاء حساب تاجر جديد.',
+  'API Key': 'مفتاح API', 'Webhook Secret': 'سر الويب هوك', Mode: 'الوضع', Test: 'تجريبي', Live: 'مباشر',
+  'Account SID': 'معرّف الحساب', 'Auth Token': 'رمز المصادقة', 'From Number': 'رقم المرسل',
+  'Phone Number ID': 'معرّف رقم الهاتف', Provider: 'المزود', 'Sender ID': 'اسم المرسل',
+  'App ID': 'معرّف التطبيق', 'App Secret': 'سر التطبيق',
+  'Default SLA (hours)': 'مستوى الخدمة الافتراضي (ساعات)', 'Max WOs/day (0 = unlimited)': 'الحد الأقصى للطلبات يوميًا (0 = بلا حد)',
+  'Auto-approve new merchants': 'الموافقة التلقائية على التجار الجدد', Yes: 'نعم', No: 'لا',
+  'e.g. Unifonic, Taqnyat': 'مثال: يونيفونك، تقنيات', 'Salla app ID': 'معرّف تطبيق سلة', 'Salla app secret': 'سر تطبيق سلة',
+};
+
 // ─── Per-field save state ─────────────────────────────────────────────────────
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -113,6 +137,8 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 // ─── Config field row ─────────────────────────────────────────────────────────
 
 function ConfigRow({ field, existing, onSaved }: { field: ConfigField; existing: SystemConfig | undefined; onSaved: (cfg: SystemConfig) => void; }) {
+  const { tx } = useLocale();
+  const L = (s: string) => tx(s, AR[s] ?? s);
   const isMasked = existing?.sensitive && existing.value != null;
   const [value, setValue] = useState<string>(isMasked ? '' : (existing?.value ?? ''));
   const [revealed, setRevealed] = useState(false);
@@ -136,37 +162,37 @@ function ConfigRow({ field, existing, onSaved }: { field: ConfigField; existing:
   }
 
   const saveColor = saveState === 'saved' ? 'success' : saveState === 'error' ? 'error' : 'primary';
-  const saveLabel = saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? '✓ Saved' : saveState === 'error' ? 'Error' : 'Save';
+  const saveLabel = saveState === 'saving' ? tx('Saving…', 'جارٍ الحفظ…') : saveState === 'saved' ? tx('✓ Saved', '✓ تم الحفظ') : saveState === 'error' ? tx('Error', 'خطأ') : tx('Save', 'حفظ');
 
   return (
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' } }}>
       <Box sx={{ width: { sm: 180 }, flexShrink: 0 }}>
         <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-          <Typography variant="body2" sx={{ fontWeight: 500, color: 'text.secondary' }}>{field.label}</Typography>
+          <Typography variant="body2" sx={{ fontWeight: 500, color: 'text.secondary' }}>{L(field.label)}</Typography>
           {field.sensitive && (
-            <Chip label="secret" size="small" sx={{ fontSize: '0.6rem', fontWeight: 700, height: 16, textTransform: 'uppercase', bgcolor: '#f0ebfa', color: 'text.disabled' }} />
+            <Chip label={tx('secret', 'سري')} size="small" sx={{ fontSize: '0.6rem', fontWeight: 700, height: 16, textTransform: 'uppercase', bgcolor: '#f0ebfa', color: 'text.disabled' }} />
           )}
         </Stack>
       </Box>
       <Stack direction="row" spacing={1} sx={{ flex: 1, alignItems: 'center' }}>
         {field.type === 'select' ? (
           <TextField select fullWidth size="small" value={value} onChange={(e) => setValue(e.target.value)}>
-            <MenuItem value="">— select —</MenuItem>
-            {field.options?.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
+            <MenuItem value="">{tx('— select —', '— اختر —')}</MenuItem>
+            {field.options?.map((o) => <MenuItem key={o.value} value={o.value}>{L(o.label)}</MenuItem>)}
           </TextField>
         ) : (
           <TextField
             fullWidth size="small" type={field.sensitive && !revealed ? 'password' : 'text'}
             value={isMasked && !revealed ? '••••••••' : value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder={field.placeholder}
+            placeholder={field.placeholder ? L(field.placeholder) : undefined}
             disabled={isMasked && !revealed}
             slotProps={isMasked ? {
               input: {
                 endAdornment: (
                   <InputAdornment position="end">
                     <MuiButton size="small" onClick={() => { setRevealed(true); setValue(''); }} sx={{ textTransform: 'none', fontSize: '0.75rem', fontWeight: 600, color: 'primary.main', minWidth: 'auto', p: 0.5 }}>
-                      Edit
+                      {tx('Edit', 'تعديل')}
                     </MuiButton>
                   </InputAdornment>
                 ),
@@ -192,6 +218,7 @@ function ConfigRow({ field, existing, onSaved }: { field: ConfigField; existing:
 // ─── Integration group card ───────────────────────────────────────────────────
 
 function IntegrationCard({ group, configs, onSaved }: { group: IntegrationGroup; configs: SystemConfig[]; onSaved: (cfg: SystemConfig) => void; }) {
+  const { tx } = useLocale();
   const byKey = Object.fromEntries(configs.map((c) => [c.key, c]));
   return (
     <Card>
@@ -199,8 +226,8 @@ function IntegrationCard({ group, configs, onSaved }: { group: IntegrationGroup;
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
           <Typography variant="h5" component="span" sx={{ lineHeight: 1, mt: 0.25 }}>{group.icon}</Typography>
           <Box>
-            <CardTitle>{group.title}</CardTitle>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>{group.description}</Typography>
+            <CardTitle>{tx(group.title, AR[group.title] ?? group.title)}</CardTitle>
+            <Typography variant="caption" sx={{ color: 'text.secondary' }}>{tx(group.description, AR[group.description] ?? group.description)}</Typography>
           </Box>
         </Box>
       </CardHeader>
@@ -216,7 +243,7 @@ function IntegrationCard({ group, configs, onSaved }: { group: IntegrationGroup;
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function IntegrationsPage() {
-  const { t } = useLocale();
+  const { t, tx } = useLocale();
   const [configs, setConfigs] = useState<SystemConfig[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -225,7 +252,7 @@ export default function IntegrationsPage() {
   const load = useCallback(async () => {
     setLoading(true); setError(null);
     try { setConfigs(await api.getSystemConfig()); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Failed to load'); }
+    catch (e) { setError(e instanceof Error ? e.message : tx('Failed to load', 'تعذّر التحميل')); }
     finally { setLoading(false); }
   }, []);
 
@@ -240,9 +267,9 @@ export default function IntegrationsPage() {
     let rows: { key: string; value: string | null; group?: string; label?: string; sensitive?: boolean }[];
     try {
       rows = JSON.parse(await file.text());
-      if (!Array.isArray(rows)) throw new Error('Expected JSON array');
+      if (!Array.isArray(rows)) throw new Error(tx('Expected JSON array', 'المتوقع مصفوفة JSON'));
     } catch (e) {
-      setImportResult({ total: 0, ok: 0, errors: ['Invalid JSON: ' + (e instanceof Error ? e.message : 'error')] });
+      setImportResult({ total: 0, ok: 0, errors: [tx('Invalid JSON: ', 'ملف JSON غير صالح: ') + (e instanceof Error ? e.message : 'error')] });
       return;
     }
     const errors: string[] = [];
@@ -251,7 +278,7 @@ export default function IntegrationsPage() {
       try {
         const cfg = await api.upsertSystemConfig(r.key, { value: r.value ?? null, group: r.group, label: r.label, sensitive: r.sensitive });
         handleSaved(cfg);
-      } catch (e) { errors.push(`${r.key}: ${e instanceof Error ? e.message : 'Failed'}`); }
+      } catch (e) { errors.push(`${r.key}: ${e instanceof Error ? e.message : tx('Failed', 'فشلت العملية')}`); }
     }
     setImportResult({ total: rows.length, ok: rows.length - errors.length, errors });
   }
@@ -274,19 +301,19 @@ export default function IntegrationsPage() {
           <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>{t('integrations.subtitle')}</Typography>
         </Box>
         <Stack direction="row" spacing={1}>
-          <ExportButton label="Export JSON" onExport={handleExport} disabled={configs.length === 0} />
-          <ImportButton label="Import JSON" accept=".json" onFile={handleImportFile} />
+          <ExportButton label={tx('Export JSON', 'تصدير JSON')} onExport={handleExport} disabled={configs.length === 0} />
+          <ImportButton label={tx('Import JSON', 'استيراد JSON')} accept=".json" onFile={handleImportFile} />
         </Stack>
       </Box>
 
       {error && (
         <Alert severity="error" sx={{ mb: 3 }} action={
-          <MuiButton color="inherit" size="small" onClick={load} sx={{ textTransform: 'none', fontWeight: 600 }}>Retry</MuiButton>
+          <MuiButton color="inherit" size="small" onClick={load} sx={{ textTransform: 'none', fontWeight: 600 }}>{tx('Retry', 'إعادة المحاولة')}</MuiButton>
         }>{error}</Alert>
       )}
 
       {loading ? (
-        <Typography variant="body2" sx={{ py: 8, textAlign: 'center', color: 'text.disabled' }}>Loading…</Typography>
+        <Typography variant="body2" sx={{ py: 8, textAlign: 'center', color: 'text.disabled' }}>{t('label.loading')}</Typography>
       ) : (
         <Stack spacing={3}>
           {INTEGRATION_GROUPS.map((group) => (

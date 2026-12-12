@@ -384,7 +384,7 @@ const translations = {
     'track.placeholder': 'مثال: DN-123456',
     'track.search':      'تتبع',
     'track.searching':   'جارٍ البحث…',
-    'track.notFound':    'لم يُعثر على شحنة بهذا الرقع المرجعي.',
+    'track.notFound':    'لم يُعثر على شحنة بهذا الرقم المرجعي.',
     'track.rateBtn':     'تقييم التسليم',
     'track.complainBtn': 'تقديم شكوى',
     'track.rateTitle':   'قيّم تجربة التسليم',
@@ -511,12 +511,66 @@ const translations = {
 type Locale = 'en' | 'ar';
 type TranslationKey = keyof typeof translations.en;
 
+// ─── Data values (enums, stage names, SLA text) ───────────────────────────────
+// Raw API values and the English labels the pages build from them, in Arabic.
+
+const VALUES_AR: Record<string, string> = {
+  // Work order type / status
+  new: 'جديد', return: 'مرتجع', New: 'جديد', Return: 'مرتجع',
+  pending: 'معلق', in_progress: 'قيد التنفيذ', delivered: 'تم التسليم', problem: 'مشكلة', cancelled: 'ملغى',
+  // E-flow stages
+  wo_created: 'تم استلام الطلب', pickup_from_store: 'تم الاستلام من المتجر', pickup_from_customer: 'تم الاستلام من العميل',
+  warehouse_inbound: 'وصل إلى المستودع', warehouse_outbound: 'غادر المستودع', out_for_delivery: 'خرج للتسليم',
+  out_for_delivery_to_store: 'خرج للتسليم إلى المتجر',
+  'Order received': 'تم استلام الطلب', 'Picked up from store': 'تم الاستلام من المتجر',
+  'Picked up from customer': 'تم الاستلام من العميل', 'Arrived at warehouse': 'وصل إلى المستودع',
+  'Dispatched from warehouse': 'غادر المستودع', 'Out for delivery': 'خرج للتسليم',
+  'Out for delivery to store': 'خرج للتسليم إلى المتجر', Delivered: 'تم التسليم',
+  // Problems
+  sla_breach: 'تجاوز مستوى الخدمة', end_customer_complaint: 'شكوى عميل', dfp_reported: 'بلاغ من نقطة التسليم',
+  merchant_reported: 'بلاغ من التاجر', open: 'مفتوحة', in_review: 'قيد المراجعة', resolved: 'تم الحل', escalated: 'مُصعّدة',
+  // Roles
+  admin: 'مدير النظام', dispatch: 'الإيفاد', dfp: 'نقطة تسليم', merchant: 'تاجر', warehouse: 'المستودع', driver: 'سائق',
+  // DFP kind / zones
+  in_house: 'داخلي', subcontractor: 'مقاول من الباطن',
+  north_riyadh: 'شمال الرياض', west_riyadh: 'غرب الرياض', east_riyadh: 'شرق الرياض', south_riyadh: 'جنوب الرياض',
+  'North Riyadh': 'شمال الرياض', 'West Riyadh': 'غرب الرياض', 'East Riyadh': 'شرق الرياض', 'South Riyadh': 'جنوب الرياض',
+  // Payments
+  cod: 'الدفع عند الاستلام', online: 'دفع إلكتروني', collected: 'محصّل', reconciled: 'مسوّى', refunded: 'مسترد',
+  COD: 'الدفع عند الاستلام', Online: 'دفع إلكتروني',
+  // Notifications
+  wo_received: 'استلام الطلب', wo_stage_changed: 'تغيّر مرحلة الطلب', daily_reminder: 'تذكير يومي',
+  delivery_confirmation: 'تأكيد التسليم', dfp_assignment: 'تعيين نقطة التسليم', sla_breach_warning: 'تحذير تجاوز مستوى الخدمة',
+  sms: 'رسالة نصية', whatsapp: 'واتساب', email: 'بريد إلكتروني', system: 'النظام',
+  en: 'الإنجليزية', ar: 'العربية',
+  // SLA badge
+  'On track': 'في الموعد', 'At risk': 'معرّض للتأخير', Breached: 'متجاوز',
+  on_track: 'في الموعد', at_risk: 'معرّض للتأخير', breached: 'متجاوز',
+};
+
+function valueAr(raw: string): string {
+  if (VALUES_AR[raw]) return VALUES_AR[raw];
+  let m = /^Overdue (\d+)h$/.exec(raw);
+  if (m) return `متأخر ${m[1]} س`;
+  m = /^(\d+)h left$/.exec(raw);
+  if (m) return `متبقٍ ${m[1]} س`;
+  m = /^(\d+)m left$/.exec(raw);
+  if (m) return `متبقٍ ${m[1]} د`;
+  return raw;
+}
+
 // ─── Context ──────────────────────────────────────────────────────────────────
 
 interface LocaleCtx {
   locale: Locale;
   setLocale: (l: Locale) => void;
   t: (key: TranslationKey) => string;
+  /** Inline bilingual text: returns the Arabic string when the UI is in Arabic. */
+  tx: (en: string, ar: string) => string;
+  /** BCP-47 tag for dates and numbers (Gregorian calendar in Arabic too). */
+  dateLocale: string;
+  /** Translate a data value (enum, stage label, SLA text) for display. */
+  v: (value: string | null | undefined) => string;
   isRtl: boolean;
 }
 
@@ -524,6 +578,9 @@ const LocaleContext = createContext<LocaleCtx>({
   locale: 'en',
   setLocale: () => {},
   t: (k) => k,
+  tx: (en) => en,
+  dateLocale: 'en-SA',
+  v: (x) => x ?? '',
   isRtl: false,
 });
 
@@ -553,8 +610,17 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     return (translations[locale] as Record<string, string>)[key] ?? (translations.en as Record<string, string>)[key] ?? key;
   }
 
+  function tx(en: string, ar: string): string {
+    return locale === 'ar' ? ar : en;
+  }
+
+  function v(value: string | null | undefined): string {
+    if (value == null) return '';
+    return locale === 'ar' ? valueAr(value) : value;
+  }
+
   return (
-    <LocaleContext.Provider value={{ locale, setLocale, t, isRtl: locale === 'ar' }}>
+    <LocaleContext.Provider value={{ locale, setLocale, t, tx, v, dateLocale: locale === 'ar' ? 'ar-SA-u-ca-gregory' : 'en-SA', isRtl: locale === 'ar' }}>
       {children}
     </LocaleContext.Provider>
   );

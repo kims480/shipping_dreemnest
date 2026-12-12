@@ -24,6 +24,7 @@ import Checkbox from '@mui/material/Checkbox';
 // ─── Confirm Delivery Modal ───────────────────────────────────────────────────
 
 function ConfirmModal({ wo, onClose, onConfirmed }: { wo: WorkOrder; onClose: () => void; onConfirmed: () => void }) {
+  const { tx } = useLocale();
   const [signedByName, setSignedByName] = useState('');
   const [remarks, setRemarks] = useState('');
   const [condition, setCondition] = useState('good');
@@ -41,32 +42,32 @@ function ConfirmModal({ wo, onClose, onConfirmed }: { wo: WorkOrder; onClose: ()
       await api.confirmDelivery(dto);
       if (wo.status !== 'delivered') await api.advanceStage(wo.id);
       onConfirmed(); onClose();
-    } catch (e) { setErr(e instanceof Error ? e.message : 'Failed'); }
+    } catch (e) { setErr(e instanceof Error ? e.message : tx('Failed', 'فشلت العملية')); }
     finally { setLoading(false); }
   }
 
   return (
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth slotProps={{ paper: { sx: { borderRadius: '20px' } } }}>
-      <DialogTitle sx={{ fontWeight: 700 }}>Confirm delivery — {wo.reference}</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 700 }}>{tx('Confirm delivery', 'تأكيد التسليم')} — {wo.reference}</DialogTitle>
       <DialogContent>
         <Stack component="form" id="confirm-delivery-form" onSubmit={submit} spacing={2} sx={{ pt: 1 }}>
-          <TextField label="Signed by (recipient name)" required value={signedByName} onChange={(e) => setSignedByName(e.target.value)} size="small" placeholder={wo.endCustomer?.fullName ?? 'Recipient name'} />
-          <TextField select label="Package condition" value={condition} onChange={(e) => setCondition(e.target.value)} size="small">
-            <MenuItem value="excellent">Excellent</MenuItem>
-            <MenuItem value="good">Good</MenuItem>
-            <MenuItem value="damaged">Damaged</MenuItem>
+          <TextField label={tx('Signed by (recipient name)', 'تم الاستلام من قِبل (اسم المستلم)')} required value={signedByName} onChange={(e) => setSignedByName(e.target.value)} size="small" placeholder={wo.endCustomer?.fullName ?? tx('Recipient name', 'اسم المستلم')} />
+          <TextField select label={tx('Package condition', 'حالة الطرد')} value={condition} onChange={(e) => setCondition(e.target.value)} size="small">
+            <MenuItem value="excellent">{tx('Excellent', 'ممتازة')}</MenuItem>
+            <MenuItem value="good">{tx('Good', 'جيدة')}</MenuItem>
+            <MenuItem value="damaged">{tx('Damaged', 'تالفة')}</MenuItem>
           </TextField>
           <FormControlLabel
             control={<Checkbox checked={arrivedOnTime} onChange={(e) => setArrivedOnTime(e.target.checked)} sx={{ color: 'primary.main' }} />}
-            label={<Typography variant="body2">Arrived on time?</Typography>}
+            label={<Typography variant="body2">{tx('Arrived on time?', 'هل وصل في الموعد؟')}</Typography>}
           />
-          <TextField label="Remarks (optional)" multiline rows={2} value={remarks} onChange={(e) => setRemarks(e.target.value)} size="small" placeholder="Any notes about the delivery…" />
+          <TextField label={tx('Remarks (optional)', 'ملاحظات (اختياري)')} multiline rows={2} value={remarks} onChange={(e) => setRemarks(e.target.value)} size="small" placeholder={tx('Any notes about the delivery…', 'أي ملاحظات عن التسليم…')} />
           {err && <Alert severity="error">{err}</Alert>}
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 3, gap: 1 }}>
-        <Button variant="outline" onClick={onClose}>Cancel</Button>
-        <Button variant="primary" type="submit" form="confirm-delivery-form" disabled={loading}>{loading ? 'Saving…' : 'Confirm delivery'}</Button>
+        <Button variant="outline" onClick={onClose}>{tx('Cancel', 'إلغاء')}</Button>
+        <Button variant="primary" type="submit" form="confirm-delivery-form" disabled={loading}>{loading ? tx('Saving…', 'جارٍ الحفظ…') : tx('Confirm delivery', 'تأكيد التسليم')}</Button>
       </DialogActions>
     </Dialog>
   );
@@ -75,7 +76,7 @@ function ConfirmModal({ wo, onClose, onConfirmed }: { wo: WorkOrder; onClose: ()
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function DfpPage() {
-  const { t } = useLocale();
+  const { t, tx, v } = useLocale();
   const [orders, setOrders] = useState<WorkOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [advancingId, setAdvancingId] = useState<string | null>(null);
@@ -128,7 +129,7 @@ export default function DfpPage() {
       <Card>
         <CardHeader>
           <CardTitle>{t('dfp.title')}</CardTitle>
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>{orders.length} orders</Typography>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>{orders.length} {tx('orders', 'طلبات')}</Typography>
         </CardHeader>
 
         {loading ? (
@@ -164,7 +165,7 @@ export default function DfpPage() {
                         {wo.endCustomer?.phone ?? ''}{addr ? ` · ${addr.addressLine}, ${addr.city}` : ''}
                       </Typography>
                       <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                        Stage: {wo.currentStage ? STAGE_LABELS[wo.currentStage] ?? wo.currentStage : '—'}
+                        {tx('Stage', 'المرحلة')}: {wo.currentStage ? v(STAGE_LABELS[wo.currentStage] ?? wo.currentStage) : '—'}
                       </Typography>
                     </Box>
                     <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
