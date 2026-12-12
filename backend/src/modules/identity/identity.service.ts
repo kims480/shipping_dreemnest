@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
 import { Repository } from 'typeorm';
@@ -36,6 +36,16 @@ export class IdentityService {
     if (data.active !== undefined) user.active = data.active;
     if (data.password) user.passwordHash = await bcrypt.hash(data.password, SALT_ROUNDS);
     return this.userRepo.save(user);
+  }
+
+  /** Permanently remove a user account. */
+  async deleteUser(id: string, actingUserId: string): Promise<{ id: string; deleted: true }> {
+    if (id === actingUserId) throw new BadRequestException('You cannot delete your own account');
+    const user = await this.userRepo.findOne({ where: { id } });
+    if (!user) throw new NotFoundException(`User ${id} not found`);
+    await this.userRepo.query('UPDATE work_orders SET assigned_driver_id = NULL WHERE assigned_driver_id = $1', [id]);
+    await this.userRepo.delete({ id });
+    return { id, deleted: true };
   }
 
   async register(input: RegisterInput): Promise<User> {

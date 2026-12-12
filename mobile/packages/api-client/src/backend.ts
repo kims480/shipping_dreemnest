@@ -211,9 +211,98 @@ export interface ApiUserFull extends ApiUser {
   active: boolean;
 }
 
+export interface ApiDfp {
+  id: string;
+  zoneId: string;
+  name: string;
+  kind: "in_house" | "subcontractor";
+  phone: string;
+  lastLocationAt: string | null;
+  active: boolean;
+}
+
+export interface ApiZone {
+  id: string;
+  name: string;
+  region: string;
+  defaultSlaHours: number;
+  dfps?: ApiDfp[];
+}
+
+export type ApiProblemStatus = "open" | "in_review" | "resolved" | "escalated";
+
+export interface ApiProblem {
+  id: string;
+  workOrderId: string;
+  source: "sla_breach" | "end_customer_complaint" | "dfp_reported" | "merchant_reported";
+  status: ApiProblemStatus;
+  category: string;
+  description: string;
+  assignedToUserId: string | null;
+  resolutionNotes: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+}
+
+export interface WorkOrderCreateBody {
+  type: ApiWorkOrderType;
+  merchantName: string;
+  slaHours?: number;
+  customer: {
+    fullName: string;
+    phone: string;
+    email?: string;
+    address: { label: string; addressLine: string; city: string };
+  };
+}
+
+export interface WorkOrderUpdateBody {
+  merchantName?: string;
+  slaHours?: number;
+  customer?: { fullName?: string; phone?: string };
+  address?: { addressLine?: string; city?: string };
+}
+
+export interface UserBody {
+  email?: string;
+  password?: string;
+  fullName?: string;
+  role?: ApiUserRole;
+  zoneId?: string | null;
+  active?: boolean;
+}
+
+const id = (v: string) => encodeURIComponent(v);
+
 export const adminApi = {
   analytics: (token: string) => apiRequest<ApiAnalytics>("/analytics/dashboard", { token }),
   users: (token: string) => apiRequest<ApiUserFull[]>("/auth/users", { token }),
-  setUserActive: (token: string, id: string, active: boolean) =>
-    apiRequest<ApiUserFull>(`/auth/users/${encodeURIComponent(id)}`, { method: "PATCH", token, body: { active } }),
+  setUserActive: (token: string, userId: string, active: boolean) =>
+    apiRequest<ApiUserFull>(`/auth/users/${id(userId)}`, { method: "PATCH", token, body: { active } }),
+  createUser: (token: string, body: Required<Pick<UserBody, "email" | "password" | "fullName" | "role">> & { zoneId?: string }) =>
+    apiRequest<ApiUserFull>("/auth/register", { method: "POST", token, body }),
+  updateUser: (token: string, userId: string, body: UserBody) =>
+    apiRequest<ApiUserFull>(`/auth/users/${id(userId)}`, { method: "PATCH", token, body }),
+  deleteUser: (token: string, userId: string) => apiRequest<unknown>(`/auth/users/${id(userId)}`, { method: "DELETE", token }),
+
+  createOrder: (token: string, body: WorkOrderCreateBody) => apiRequest<ApiWorkOrder>("/work-orders", { method: "POST", token, body }),
+  updateOrder: (token: string, woId: string, body: WorkOrderUpdateBody) =>
+    apiRequest<ApiWorkOrder>(`/work-orders/${id(woId)}`, { method: "PATCH", token, body }),
+  cancelOrder: (token: string, woId: string) => apiRequest<ApiWorkOrder>(`/work-orders/${id(woId)}/cancel`, { method: "PATCH", token }),
+  deleteOrder: (token: string, woId: string) => apiRequest<unknown>(`/work-orders/${id(woId)}`, { method: "DELETE", token }),
+
+  zones: (token: string) => apiRequest<ApiZone[]>("/zones", { token }),
+  updateZone: (token: string, zoneId: string, body: { name?: string; defaultSlaHours?: number }) =>
+    apiRequest<ApiZone>(`/zones/${id(zoneId)}`, { method: "PATCH", token, body }),
+  dfps: (token: string) => apiRequest<ApiDfp[]>("/zones/dfps", { token }),
+  createDfp: (token: string, body: { name: string; phone: string; kind: string; zoneId: string }) =>
+    apiRequest<ApiDfp>("/zones/dfps", { method: "POST", token, body }),
+  updateDfp: (token: string, dfpId: string, body: { name?: string; phone?: string; kind?: string; active?: boolean }) =>
+    apiRequest<ApiDfp>(`/zones/dfps/${id(dfpId)}`, { method: "PATCH", token, body }),
+
+  problems: (token: string) => apiRequest<ApiProblem[]>("/problems", { token }),
+  raiseProblem: (token: string, body: { workOrderId: string; source: ApiProblem["source"]; category: string; description: string }) =>
+    apiRequest<ApiProblem>("/problems", { method: "POST", token, body }),
+  resolveProblem: (token: string, problemId: string, resolutionNotes: string) =>
+    apiRequest<ApiProblem>(`/problems/${id(problemId)}/resolve`, { method: "PATCH", token, body: { resolutionNotes } }),
 };

@@ -2,25 +2,25 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Text, palette, useTheme } from "@dreem-nest/shared-ui";
+import { palette } from "@dreem-nest/shared-ui";
 import { matchesFilter, matchesSearch, sortOrders, useAppData, type OrderFilter } from "@/data";
-import { Empty, FilterChips, Screen, SearchBar } from "@/ui";
+import { Empty, ErrorNote, Fab, FilterChips, Screen, SearchBar } from "@/ui";
 import { OrderCard } from "@/OrderCard";
 
-const FILTERS: OrderFilter[] = ["open", "late", "atRisk", "unassigned", "delivered", "all"];
+const FILTERS: OrderFilter[] = ["open", "late", "atRisk", "unassigned", "delivered", "cancelled", "all"];
 const FILTER_LABEL: Record<OrderFilter, string> = {
   open: "ui.fOpen",
   late: "ui.fLate",
   atRisk: "ui.fAtRisk",
   unassigned: "ui.fUnassigned",
   delivered: "ui.fDelivered",
+  cancelled: "ui.fCancelled",
   all: "ui.fAll",
 };
 
 /** All work orders with search, status filters (with counts) and pull to refresh. */
 export default function Orders(): React.JSX.Element {
   const { t } = useTranslation();
-  const theme = useTheme();
   const params = useLocalSearchParams<{ f?: OrderFilter }>();
   const { orders, drivers, loading, refreshing, refresh, error } = useAppData();
   const [filter, setFilter] = useState<OrderFilter>(params.f ?? "open");
@@ -42,6 +42,7 @@ export default function Orders(): React.JSX.Element {
       title={t("ui.tabOrders")}
       subtitle={t("ui.count", { n: list.length })}
       scroll={false}
+      fab={<Fab label={t("ui.newOrder")} onPress={() => router.push("/order/form")} />}
       headerExtra={
         <View style={{ gap: 10 }}>
           <SearchBar value={q} onChangeText={setQ} placeholder={t("ui.searchOrders")} />
@@ -54,19 +55,15 @@ export default function Orders(): React.JSX.Element {
       }
     >
       {loading ? (
-        <ActivityIndicator color={theme.colors.primary} size="large" style={{ marginTop: 40 }} />
+        <ActivityIndicator color={palette.purple} size="large" style={{ marginTop: 40 }} />
       ) : (
         <FlatList
           data={list}
           keyExtractor={(o) => o.id}
-          contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 32 }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} colors={[theme.colors.primary]} />}
+          contentContainerStyle={{ padding: 12, gap: 7, paddingBottom: 96 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} colors={[palette.purple]} />}
           ListHeaderComponent={
-            error ? (
-              <Text variant="caption" color={palette.danger}>
-                {t("live.loadError")}
-              </Text>
-            ) : null
+error ? <ErrorNote text={t("live.loadError")} /> : null
           }
           ListEmptyComponent={<Empty icon="file-tray-outline" text={t("ui.noResults")} />}
           renderItem={({ item }) => <OrderCard wo={item} drivers={drivers} onPress={() => router.push(`/order/${item.id}`)} />}
