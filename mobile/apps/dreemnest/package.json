@@ -15,6 +15,7 @@
     "@dreem-nest/i18n": "*",
     "@dreem-nest/shared-types": "*",
     "@dreem-nest/shared-ui": "*",
+    "@expo/vector-icons": "^14.1.0",
     "expo": "~51.0.0",
     "expo-constants": "~16.0.2",
     "expo-linking": "~6.3.1",

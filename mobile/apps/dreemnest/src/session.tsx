@@ -5,9 +5,9 @@ import type { SupportedLocale } from "@dreem-nest/shared-types";
 import { ApiError, backendApi, type ApiUser, type ApiUserRole } from "@dreem-nest/api-client";
 
 /** Staff screen each role lands on after login. Merchants have no mobile screens yet. */
-export function homeFor(role: ApiUserRole): "/driver" | "/dfp" | null {
-  if (role === "driver") return "/driver";
-  if (role === "dfp" || role === "admin" || role === "dispatch" || role === "warehouse") return "/dfp";
+export function homeFor(role: ApiUserRole): "/jobs" | "/dashboard" | null {
+  if (role === "driver") return "/jobs";
+  if (role === "dfp" || role === "admin" || role === "dispatch" || role === "warehouse") return "/dashboard";
   return null;
 }
 
