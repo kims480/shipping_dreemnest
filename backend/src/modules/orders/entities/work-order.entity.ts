@@ -74,6 +74,11 @@ export class WorkOrder {
   @Column({ type: 'uuid', name: 'assigned_dfp_id', nullable: true })
   assignedDfpId: string | null;
 
+  /** Driver (users.role = driver) doing the pickup/delivery legs; drivers only see their own work orders. */
+  @Index()
+  @Column({ type: 'uuid', name: 'assigned_driver_id', nullable: true })
+  assignedDriverId: string | null;
+
   @Column({ type: 'varchar', length: 80, nullable: true })
   currentStage: string | null;
 

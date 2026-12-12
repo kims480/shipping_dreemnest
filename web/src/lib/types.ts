@@ -67,6 +67,7 @@ export interface WorkOrder {
   deliveryAddress: Address;
   deliveryAddressId: string;
   assignedDfpId: string | null;
+  assignedDriverId: string | null;
   currentStage: EFlowStageName | null;
   slaHours: number;
   slaDeadline: string;

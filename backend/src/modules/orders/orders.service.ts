@@ -1,10 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { WorkOrder, WorkOrderType, WorkOrderStatus } from './entities/work-order.entity';
 import { EFlowStage, EFlowStageName } from './entities/e-flow-stage.entity';
 import { EndCustomer } from './entities/end-customer.entity';
 import { Address } from './entities/address.entity';
+import { User, UserRole } from '../identity/entities/user.entity';
 
 const NEW_FLOW: EFlowStageName[] = [
   EFlowStageName.WO_CREATED,
@@ -53,6 +54,7 @@ export interface WorkOrderFilters {
   type?: WorkOrderType;
   status?: WorkOrderStatus;
   assignedDfpId?: string;
+  assignedDriverId?: string;
   merchantName?: string;
 }
 
@@ -68,6 +70,7 @@ export class OrdersService {
     @InjectRepository(EFlowStage) private readonly stageRepo: Repository<EFlowStage>,
     @InjectRepository(EndCustomer) private readonly customerRepo: Repository<EndCustomer>,
     @InjectRepository(Address) private readonly addressRepo: Repository<Address>,
+    @InjectRepository(User) private readonly userRepo: Repository<User>,
   ) {}
 
   findAll(filters: WorkOrderFilters = {}): Promise<WorkOrder[]> {
@@ -84,6 +87,7 @@ export class OrdersService {
     if (filters.type) qb.andWhere('wo.type = :type', { type: filters.type });
     if (filters.status) qb.andWhere('wo.status = :status', { status: filters.status });
     if (filters.assignedDfpId) qb.andWhere('wo.assignedDfpId = :dfpId', { dfpId: filters.assignedDfpId });
+    if (filters.assignedDriverId) qb.andWhere('wo.assignedDriverId = :driverId', { driverId: filters.assignedDriverId });
     if (filters.merchantName) {
       qb.andWhere('LOWER(wo.merchantName) LIKE :merchant', { merchant: `%${filters.merchantName.toLowerCase()}%` });
     }
@@ -190,5 +194,44 @@ export class OrdersService {
     }
 
     return this.workOrderRepo.save(workOrder);
+  }
+
+  /** Assign (or with null, unassign) the driver for a work order. The user must be an active driver. */
+  async assignDriver(id: string, driverId: string | null): Promise<WorkOrder> {
+    const workOrder = await this.findOne(id);
+    if (driverId) {
+      const driver = await this.userRepo.findOne({ where: { id: driverId } });
+      if (!driver || driver.role !== UserRole.DRIVER) throw new BadRequestException('User is not a driver');
+      if (driver.active === false) throw new BadRequestException('Driver account is inactive');
+    }
+    workOrder.assignedDriverId = driverId;
+    await this.workOrderRepo.update(id, { assignedDriverId: driverId });
+    return workOrder;
+  }
+
+  /**
+   * Public tracking lookup by exact reference. Returns only what the tracking
+   * page needs, with the recipient's name, phone and street masked.
+   */
+  async trackByReference(reference: string) {
+    const wo = await this.findByReference(reference.trim().toUpperCase());
+    if (!wo) throw new NotFoundException(`Work order ${reference} not found`);
+    const firstName = (wo.endCustomer?.fullName ?? '').split(/\s+/)[0] ?? '';
+    const phone = wo.endCustomer?.phone ?? '';
+    return {
+      id: wo.id,
+      reference: wo.reference,
+      type: wo.type,
+      status: wo.status,
+      merchantName: wo.merchantName,
+      currentStage: wo.currentStage,
+      slaDeadline: wo.slaDeadline,
+      slaBreached: wo.slaBreached,
+      stages: wo.stages,
+      endCustomer: { fullName: firstName, phone: phone.length > 4 ? `••••${phone.slice(-4)}` : '' },
+      deliveryAddress: { addressLine: '', city: wo.deliveryAddress?.city ?? '' },
+      createdAt: wo.createdAt,
+      updatedAt: wo.updatedAt,
+    };
   }
 }

@@ -7,11 +7,13 @@ import { Address } from './entities/address.entity';
 import { OrdersService } from './orders.service';
 import { OrdersController } from './orders.controller';
 import { EndCustomersController } from './end-customers.controller';
+import { WorkOrderTrackingController } from './tracking.controller';
+import { User } from '../identity/entities/user.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([WorkOrder, EFlowStage, EndCustomer, Address])],
+  imports: [TypeOrmModule.forFeature([WorkOrder, EFlowStage, EndCustomer, Address, User])],
   providers: [OrdersService],
-  controllers: [OrdersController, EndCustomersController],
+  controllers: [WorkOrderTrackingController, OrdersController, EndCustomersController],
   exports: [OrdersService, TypeOrmModule],
 })
 export class OrdersModule {}

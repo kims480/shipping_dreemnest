@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../identity/guards/jwt-auth.guard';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, Repository } from 'typeorm';
 import { EndCustomer } from './entities/end-customer.entity';
@@ -19,6 +20,8 @@ interface CreateEndCustomerDto {
 }
 
 @ApiTags('end-customers')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
 @Controller('end-customers')
 export class EndCustomersController {
   constructor(
