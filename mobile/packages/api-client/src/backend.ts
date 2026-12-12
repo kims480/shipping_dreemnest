@@ -66,6 +66,7 @@ export interface ApiWorkOrder {
   type: ApiWorkOrderType;
   status: ApiWorkOrderStatus;
   merchantName: string;
+  sourceChannel?: "salla" | "merchant_direct";
   currentStage: ApiStageName | null;
   slaHours: number;
   slaDeadline: string;
@@ -177,4 +178,42 @@ export const staffApi = {
       token,
       body: { driverId },
     }),
+};
+
+export interface ApiAnalytics {
+  overview: {
+    total: number;
+    byStatus: Record<string, number>;
+    slaComplianceRate: number;
+    avgCompletionHours: number | null;
+    deliveredToday: number;
+    deliveredThisWeek: number;
+  };
+  volumeTrend: Array<{ date: string; count: number; delivered: number; breached: number }>;
+  stageCycleTimes: Array<{ stage: string; avgHours: number | null; count: number }>;
+  zonePerformance: Array<{
+    zoneId: string;
+    zoneName: string;
+    woCount: number;
+    slaBreachCount: number;
+    slaBreachRate: number;
+    avgCompletionHours: number | null;
+  }>;
+  problemAnalytics: {
+    total: number;
+    byStatus: Record<string, number>;
+    bySource: Record<string, number>;
+    avgResolutionHours: number | null;
+  };
+}
+
+export interface ApiUserFull extends ApiUser {
+  active: boolean;
+}
+
+export const adminApi = {
+  analytics: (token: string) => apiRequest<ApiAnalytics>("/analytics/dashboard", { token }),
+  users: (token: string) => apiRequest<ApiUserFull[]>("/auth/users", { token }),
+  setUserActive: (token: string, id: string, active: boolean) =>
+    apiRequest<ApiUserFull>(`/auth/users/${encodeURIComponent(id)}`, { method: "PATCH", token, body: { active } }),
 };
