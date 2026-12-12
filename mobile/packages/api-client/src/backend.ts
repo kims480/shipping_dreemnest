@@ -1,0 +1,138 @@
+import { apiRequest } from "./httpClient";
+
+/**
+ * Types and calls that mirror the live NestJS backend exactly (backend/src/modules).
+ * The older `shared-types` contracts were written before the backend existed and
+ * use different shapes, so screens that talk to the real API use these instead.
+ */
+
+export type ApiUserRole = "admin" | "dispatch" | "dfp" | "merchant" | "warehouse" | "driver";
+
+export interface ApiUser {
+  id: string;
+  email: string;
+  fullName: string;
+  role: ApiUserRole;
+  zoneId: string | null;
+}
+
+export interface ApiLoginResponse {
+  accessToken: string;
+  user: ApiUser;
+}
+
+export type ApiWorkOrderType = "new" | "return";
+export type ApiWorkOrderStatus = "pending" | "in_progress" | "delivered" | "problem" | "cancelled";
+export type ApiStageName =
+  | "wo_created"
+  | "pickup_from_store"
+  | "pickup_from_customer"
+  | "warehouse_inbound"
+  | "warehouse_outbound"
+  | "out_for_delivery"
+  | "out_for_delivery_to_store"
+  | "delivered";
+
+export interface ApiStage {
+  id: string;
+  name: ApiStageName;
+  ownerLabel: string | null;
+  enteredAt: string | null;
+  completedAt: string | null;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface ApiEndCustomer {
+  id: string;
+  fullName: string;
+  phone: string;
+  email: string | null;
+  preferredTimeWindow: string | null;
+}
+
+export interface ApiAddress {
+  id: string;
+  label: string;
+  addressLine: string;
+  city: string;
+  lat: number | null;
+  lng: number | null;
+}
+
+export interface ApiWorkOrder {
+  id: string;
+  reference: string;
+  type: ApiWorkOrderType;
+  status: ApiWorkOrderStatus;
+  merchantName: string;
+  currentStage: ApiStageName | null;
+  slaHours: number;
+  slaDeadline: string;
+  slaBreached: boolean;
+  assignedDfpId: string | null;
+  endCustomer: ApiEndCustomer;
+  deliveryAddress: ApiAddress;
+  stages: ApiStage[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WorkOrderQuery {
+  status?: ApiWorkOrderStatus;
+  type?: ApiWorkOrderType;
+  reference?: string;
+  assignedDfpId?: string;
+}
+
+export const backendApi = {
+  login: (email: string, password: string) =>
+    apiRequest<ApiLoginResponse>("/auth/login", { method: "POST", body: { email, password } }),
+
+  workOrders: (token: string, query: WorkOrderQuery = {}) =>
+    apiRequest<ApiWorkOrder[]>("/work-orders", { token, query: { ...query } }),
+
+  workOrder: (token: string, id: string) =>
+    apiRequest<ApiWorkOrder>(`/work-orders/${encodeURIComponent(id)}`, { token }),
+
+  advanceStage: (token: string, id: string) =>
+    apiRequest<ApiWorkOrder>(`/work-orders/${encodeURIComponent(id)}/advance`, {
+      method: "PATCH",
+      token,
+    }),
+};
+
+/** Stages in the order they happened, as the backend's advance logic orders them. */
+export function orderedStages(wo: ApiWorkOrder): ApiStage[] {
+  return [...(wo.stages ?? [])].sort(
+    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+  );
+}
+
+/** The stage the work order moves to on the next advance, or null at the end of the flow. */
+export function nextStage(wo: ApiWorkOrder): ApiStageName | null {
+  const stages = orderedStages(wo);
+  const i = stages.findIndex((s) => s.name === wo.currentStage);
+  return stages[i + 1]?.name ?? null;
+}
+
+export function isOpen(wo: ApiWorkOrder): boolean {
+  return wo.status === "pending" || wo.status === "in_progress";
+}
+
+export type SlaStateName = "ON_TRACK" | "AT_RISK" | "BREACHED";
+
+/** SLA state: breached past the deadline, at risk in the last quarter of the window (max 6h). */
+export function slaState(wo: ApiWorkOrder, now = Date.now()): SlaStateName {
+  const msLeft = new Date(wo.slaDeadline).getTime() - now;
+  if (wo.slaBreached || msLeft <= 0) return "BREACHED";
+  const riskWindow = Math.min(wo.slaHours * 0.25, 6) * 3_600_000;
+  return msLeft <= riskWindow ? "AT_RISK" : "ON_TRACK";
+}
+
+/** Hours and minutes between now and the SLA deadline (absolute values), plus whether it is overdue. */
+export function slaRemaining(wo: ApiWorkOrder, now = Date.now()): { hours: number; minutes: number; overdue: boolean } {
+  const ms = new Date(wo.slaDeadline).getTime() - now;
+  const abs = Math.abs(ms);
+  return { hours: Math.floor(abs / 3_600_000), minutes: Math.floor((abs % 3_600_000) / 60_000), overdue: ms <= 0 };
+}
