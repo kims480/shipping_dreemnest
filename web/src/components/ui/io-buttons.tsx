@@ -42,13 +42,13 @@ export function ImportResultToast({ result, onDismiss }: { result: ImportResult;
         sx={{ width: '100%', maxWidth: 400 }}
       >
         <Typography variant="body2" sx={{ fontWeight: 600 }}>
-          {tx(`Import complete: ${result.ok}/${result.total} succeeded`, `اكتمل الاستيراد: نجح ${result.ok} من ${result.total}`)}
+          {tx(`Import complete: ${result.ok}/${result.total} succeeded`, `اكتمل الاستيراد: نجح ${result.ok} من ${result.total}`, `امپورٹ مکمل: ${result.total} میں سے ${result.ok} کامیاب`)}
         </Typography>
         {result.errors.slice(0, 3).map((e, i) => (
           <Typography key={i} variant="caption" sx={{ display: 'block', color: 'error.main' }}>{e}</Typography>
         ))}
         {result.errors.length > 3 && (
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>{tx(`+${result.errors.length - 3} more errors`, `+${result.errors.length - 3} أخطاء أخرى`)}</Typography>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>{tx(`+${result.errors.length - 3} more errors`, `+${result.errors.length - 3} أخطاء أخرى`, `+${result.errors.length - 3} مزید خرابیاں`)}</Typography>
         )}
       </Alert>
     </Snackbar>
@@ -160,7 +160,7 @@ export function ImportProgressModal({
       <DialogTitle sx={{ fontWeight: 700 }}>{tx('Importing…', 'جارٍ الاستيراد…')}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-          {done !== null ? tx(`${done} / ${total} rows processed`, `تمت معالجة ${done} من ${total} صف`) : tx(`Preparing ${total} rows…`, `جارٍ تجهيز ${total} صف…`)}
+          {done !== null ? tx(`${done} / ${total} rows processed`, `تمت معالجة ${done} من ${total} صف`, `${total} میں سے ${done} قطاریں مکمل`) : tx(`Preparing ${total} rows…`, `جارٍ تجهيز ${total} صف…`, `${total} قطاریں تیار ہو رہی ہیں…`)}
         </Typography>
         <LinearProgress
           variant={done !== null ? 'determinate' : 'indeterminate'}

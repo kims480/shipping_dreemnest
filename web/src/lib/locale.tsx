@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
+import { UR, valueUr } from './ur';
 
 // ─── Translation map ───────────────────────────────────────────────────────────
 
@@ -508,7 +509,8 @@ const translations = {
   },
 } as const;
 
-type Locale = 'en' | 'ar';
+export type Locale = 'en' | 'ar' | 'ur';
+export const DEFAULT_LOCALE: Locale = 'ar';
 type TranslationKey = keyof typeof translations.en;
 
 // ─── Data values (enums, stage names, SLA text) ───────────────────────────────
@@ -565,8 +567,8 @@ interface LocaleCtx {
   locale: Locale;
   setLocale: (l: Locale) => void;
   t: (key: TranslationKey) => string;
-  /** Inline bilingual text: returns the Arabic string when the UI is in Arabic. */
-  tx: (en: string, ar: string) => string;
+  /** Inline text: Arabic when the UI is Arabic; Urdu from `ur`, else the Urdu dictionary, when it is Urdu. */
+  tx: (en: string, ar: string, ur?: string) => string;
   /** BCP-47 tag for dates and numbers (Gregorian calendar in Arabic too). */
   dateLocale: string;
   /** Translate a data value (enum, stage label, SLA text) for display. */
@@ -575,7 +577,7 @@ interface LocaleCtx {
 }
 
 const LocaleContext = createContext<LocaleCtx>({
-  locale: 'en',
+  locale: DEFAULT_LOCALE,
   setLocale: () => {},
   t: (k) => k,
   tx: (en) => en,
@@ -587,40 +589,48 @@ const LocaleContext = createContext<LocaleCtx>({
 // ─── Provider ─────────────────────────────────────────────────────────────────
 
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>('en');
+  const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
 
   useEffect(() => {
     const stored = localStorage.getItem('dn_locale') as Locale | null;
-    if (stored === 'ar' || stored === 'en') setLocaleState(stored);
+    if (stored === 'ar' || stored === 'en' || stored === 'ur') setLocaleState(stored);
   }, []);
 
   function setLocale(l: Locale) {
     setLocaleState(l);
     localStorage.setItem('dn_locale', l);
-    document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.dir = l === 'en' ? 'ltr' : 'rtl';
     document.documentElement.lang = l;
   }
 
   useEffect(() => {
-    document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.dir = locale === 'en' ? 'ltr' : 'rtl';
     document.documentElement.lang = locale;
   }, [locale]);
 
   function t(key: TranslationKey): string {
+    if (locale === 'ur') {
+      const en = (translations.en as Record<string, string>)[key] ?? key;
+      return UR[en] ?? en;
+    }
     return (translations[locale] as Record<string, string>)[key] ?? (translations.en as Record<string, string>)[key] ?? key;
   }
 
-  function tx(en: string, ar: string): string {
-    return locale === 'ar' ? ar : en;
+  function tx(en: string, ar: string, ur?: string): string {
+    if (locale === 'ar') return ar;
+    if (locale === 'ur') return ur ?? UR[en] ?? en;
+    return en;
   }
 
   function v(value: string | null | undefined): string {
     if (value == null) return '';
-    return locale === 'ar' ? valueAr(value) : value;
+    if (locale === 'ar') return valueAr(value);
+    if (locale === 'ur') return valueUr(value);
+    return value;
   }
 
   return (
-    <LocaleContext.Provider value={{ locale, setLocale, t, tx, v, dateLocale: locale === 'ar' ? 'ar-SA-u-ca-gregory' : 'en-SA', isRtl: locale === 'ar' }}>
+    <LocaleContext.Provider value={{ locale, setLocale, t, tx, v, dateLocale: locale === 'ar' ? 'ar-SA-u-ca-gregory' : locale === 'ur' ? 'ur-PK' : 'en-SA', isRtl: locale !== 'en' }}>
       {children}
     </LocaleContext.Provider>
   );

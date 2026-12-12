@@ -115,7 +115,7 @@ const STATUS_FILTERS: { label: string; labelAr: string; value: PaymentStatus | '
 
 export default function PaymentsPage() {
   const { t, tx, v, dateLocale, locale } = useLocale();
-  const isAr = locale === 'ar';
+  const isAr = locale !== 'en';
   const sar = (n: number) => (isAr ? `${n.toFixed(2)} ر.س` : `SAR ${n.toFixed(2)}`);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);

@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" dir="ltr" className={`${inter.variable} ${plexArabic.variable} h-full antialiased`}>
+    <html lang="ar" dir="rtl" className={`${inter.variable} ${plexArabic.variable} h-full antialiased`}>
       <body className="min-h-full">
         <AppRouterCacheProvider>
           <LocaleProvider>

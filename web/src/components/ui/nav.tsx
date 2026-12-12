@@ -65,10 +65,12 @@ function LangToggle() {
   const { locale, setLocale } = useLocale();
   return (
     <Box sx={{ display: 'flex', gap: 0.5, border: '1px solid #ddd6e8', borderRadius: 2, p: 0.5, mx: 2, mb: 1 }}>
-      {(['en', 'ar'] as const).map((l) => (
+      {(['ar', 'ur', 'en'] as const).map((l) => (
         <Box
           key={l}
           component="button"
+          lang={l}
+          title={l === 'ar' ? 'العربية' : l === 'ur' ? 'اردو' : 'English'}
           onClick={() => setLocale(l)}
           sx={{
             flex: 1, borderRadius: 1.5, px: 1, py: 0.5, border: 'none', cursor: 'pointer',
@@ -78,7 +80,7 @@ function LangToggle() {
             transition: 'all 0.15s',
           }}
         >
-          {l === 'en' ? 'EN' : 'ع'}
+          {l === 'en' ? 'EN' : l === 'ar' ? 'عربي' : 'اردو'}
         </Box>
       ))}
     </Box>

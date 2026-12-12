@@ -151,7 +151,7 @@ export default function TrackPage() {
     setLoading(true); setErr(null); setWo(null); setSuccessMsg(null);
     try {
       const results = await api.getWorkOrders({ reference: query.trim() });
-      if (results.length === 0) setErr(tx(`No work order found for "${query.trim()}"`, `لا يوجد طلب بالرقم "${query.trim()}"`));
+      if (results.length === 0) setErr(tx(`No work order found for "${query.trim()}"`, `لا يوجد طلب بالرقم "${query.trim()}"`, `"${query.trim()}" نمبر کا کوئی آرڈر نہیں ملا`));
       else setWo(results[0]);
     } catch (e) { setErr(e instanceof Error ? e.message : tx('Search failed', 'فشل البحث')); }
     finally { setLoading(false); }

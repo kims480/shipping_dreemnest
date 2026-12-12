@@ -489,7 +489,7 @@ function NewTemplateModal({ onClose, onCreated }: { onClose: () => void; onCreat
               {['sms', 'whatsapp', 'email', 'system'].map((c) => <MenuItem key={c} value={c}>{tx(c, v(c))}</MenuItem>)}
             </TextField>
             <TextField select label={tx('Locale', 'اللغة')} value={form.locale} onChange={f('locale')} size="small">
-              <MenuItem value="en">{tx('EN', 'الإنجليزية')}</MenuItem>
+              <MenuItem value="en">{tx('EN', 'الإنجليزية', 'انگریزی')}</MenuItem>
               <MenuItem value="ar">{tx('AR', 'العربية')}</MenuItem>
             </TextField>
           </Box>

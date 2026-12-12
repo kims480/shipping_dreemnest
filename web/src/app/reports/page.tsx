@@ -13,10 +13,11 @@ import { useLocale } from "@/lib/locale";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function fmtHours(h: number | null, ar = false): string {
+function fmtHours(h: number | null, locale: string = 'en'): string {
   if (h === null) return '—';
-  if (h < 1) return `${Math.round(h * 60)}${ar ? ' د' : 'm'}`;
-  return `${h.toFixed(1)}${ar ? ' س' : 'h'}`;
+  const [min, hr] = locale === 'ar' ? [' د', ' س'] : locale === 'ur' ? [' منٹ', ' گھنٹے'] : ['m', 'h'];
+  if (h < 1) return `${Math.round(h * 60)}${min}`;
+  return `${h.toFixed(1)}${hr}`;
 }
 
 function Spinner() {
@@ -74,7 +75,7 @@ function VolumeTrend({ trend }: { trend: AnalyticsDashboard['volumeTrend'] }) {
       {trend.map((d) => (
         <div key={d.date} className="flex-1 flex flex-col items-center gap-0.5 group relative">
           <div className="absolute bottom-7 hidden group-hover:block bg-foreground text-white text-xs rounded px-1.5 py-0.5 whitespace-nowrap z-10">
-            {d.date.slice(5)}: {tx(`${d.count} WOs, ${d.delivered} del.`, `${d.count} طلب، ${d.delivered} مُسلّم`)}
+            {d.date.slice(5)}: {tx(`${d.count} WOs, ${d.delivered} del.`, `${d.count} طلب، ${d.delivered} مُسلّم`, `${d.count} آرڈرز، ${d.delivered} ڈیلیور`)}
           </div>
           <div
             className="w-full rounded-t-sm bg-brand-purple/30 transition-all"
@@ -99,7 +100,7 @@ function VolumeTrend({ trend }: { trend: AnalyticsDashboard['volumeTrend'] }) {
 
 export default function ReportsPage() {
   const { t, tx, v, locale } = useLocale();
-  const ar = locale === 'ar';
+  const ar = locale !== 'en';
   const [data, setData] = useState<AnalyticsDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -174,7 +175,7 @@ export default function ReportsPage() {
             {[
               { label: t('reports.totalWos'), value: ov!.total, color: 'text-brand-purple' },
               { label: t('reports.slaCompliance'), value: `${ov!.slaComplianceRate}%`, color: ov!.slaComplianceRate >= 90 ? 'text-status-on-track' : 'text-status-breached' },
-              { label: t('reports.avgCompletion'), value: fmtHours(ov!.avgCompletionHours, ar), color: 'text-foreground' },
+              { label: t('reports.avgCompletion'), value: fmtHours(ov!.avgCompletionHours, locale), color: 'text-foreground' },
               { label: t('reports.deliveredToday'), value: ov!.deliveredToday, color: 'text-status-on-track' },
               { label: t('reports.thisWeek'), value: ov!.deliveredThisWeek, color: 'text-brand-purple' },
               { label: t('reports.openProblems'), value: (data.problemAnalytics.byStatus['open'] ?? 0) + (data.problemAnalytics.byStatus['in_review'] ?? 0) + (data.problemAnalytics.byStatus['escalated'] ?? 0), color: 'text-status-at-risk' },
@@ -240,7 +241,7 @@ export default function ReportsPage() {
                           <span className="text-xs font-semibold">{z.slaBreachRate}%</span>
                         </div>
                       </td>
-                      <td className="py-3">{fmtHours(z.avgCompletionHours, ar)}</td>
+                      <td className="py-3">{fmtHours(z.avgCompletionHours, locale)}</td>
                     </tr>
                   ))}
                   {data.zonePerformance.length === 0 && (
@@ -272,7 +273,7 @@ export default function ReportsPage() {
                       <td className="py-3 pe-6 text-foreground/60">{s.count}</td>
                       <td className="py-3">
                         <span className={cn('font-semibold', s.avgHours !== null && s.avgHours > 12 ? 'text-status-at-risk' : 'text-foreground')}>
-                          {fmtHours(s.avgHours, ar)}
+                          {fmtHours(s.avgHours, locale)}
                         </span>
                       </td>
                     </tr>
@@ -290,7 +291,7 @@ export default function ReportsPage() {
             <Card>
               <CardHeader>
                 <CardTitle>{t('reports.problemsByStatus')}</CardTitle>
-                <span className="text-xs text-foreground/40">{t('reports.avgResolution')}: {fmtHours(data.problemAnalytics.avgResolutionHours, ar)}</span>
+                <span className="text-xs text-foreground/40">{t('reports.avgResolution')}: {fmtHours(data.problemAnalytics.avgResolutionHours, locale)}</span>
               </CardHeader>
               <BarChart
                 data={Object.entries(data.problemAnalytics.byStatus).map(([k, n]) => ({ label: ar ? v(k) : k.replace('_', ' '), count: n }))}
