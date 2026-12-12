@@ -18,11 +18,13 @@ export function SlaCountdownChip({ state, countdownLabel }: SlaCountdownChipProp
 
 export interface WorkOrderTypeChipProps {
   type: WorkOrderType;
+  /** Translated label; defaults to the English token label. */
+  label?: string;
 }
 
 /** New vs. Return WO type badge (PDR §5.3). */
-export function WorkOrderTypeChip({ type }: WorkOrderTypeChipProps): React.JSX.Element {
+export function WorkOrderTypeChip({ type, label: labelOverride }: WorkOrderTypeChipProps): React.JSX.Element {
   const theme = useTheme();
   const { fg, bg, label } = theme.woTypeColors[type];
-  return <Badge label={label} foregroundColor={fg} backgroundColor={bg} />;
+  return <Badge label={labelOverride ?? label} foregroundColor={fg} backgroundColor={bg} />;
 }
