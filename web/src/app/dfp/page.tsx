@@ -99,7 +99,7 @@ export default function DfpPage() {
   const breached  = orders.filter((o) => o.slaBreached).length;
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-8 sm:px-10">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
       {confirmWo && <ConfirmModal wo={confirmWo} onClose={() => setConfirmWo(null)} onConfirmed={load} />}
 
       <Box sx={{ mb: 4, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>

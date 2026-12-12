@@ -36,3 +36,32 @@ body {
   background: var(--color-surface);
   color: var(--foreground);
 }
+
+/*
+ * Grid and flex children default to min-width:auto, so a wide table inside a
+ * card pushes the whole page wider than a phone screen (the browser then zooms
+ * out and squeezes the header into a narrow column). Let children shrink and
+ * keep horizontal scrolling inside the table's own container.
+ */
+.grid > * {
+  min-width: 0;
+}
+
+/* Buttons never wrap their label onto two lines. */
+.MuiButton-root {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+main {
+  overflow-x: clip;
+}
+
+/* Keep table cells on one line on small screens; the table container scrolls. */
+.MuiTableContainer-root {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.MuiTableContainer-root .MuiTableCell-root {
+  white-space: nowrap;
+}

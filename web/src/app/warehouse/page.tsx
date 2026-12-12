@@ -152,7 +152,7 @@ export default function WarehousePage() {
   const tab = TABS[activeTab];
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-8 sm:px-10">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
       <Box sx={{ mb: 4 }}>
         <Typography variant="h5" sx={{ fontWeight: 800 }}>{t('warehouse.title')}</Typography>
         <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>{t('warehouse.subtitle')}</Typography>

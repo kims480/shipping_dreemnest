@@ -129,7 +129,7 @@ export default function MerchantPage() {
   const returns = orders.filter((o) => o.type === 'return' && o.status !== 'delivered').length;
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-8 sm:px-10">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
       {showCreate && <CreateWoModal defaultMerchant={merchantName} onClose={() => setShowCreate(false)} onCreated={load} />}
 
       <Box sx={{ mb: 4, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>

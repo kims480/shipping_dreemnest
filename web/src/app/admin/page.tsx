@@ -236,7 +236,7 @@ export default function AdminPage() {
   });
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-8 sm:px-10">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
       {showCreate && <CreateWoModal onClose={() => setShowCreate(false)} onCreated={load} />}
       {resolvingProblem && <ResolveProblemModal problem={resolvingProblem} onClose={() => setResolvingProblem(null)} onResolved={load} />}
       {importProgress && <ImportProgressModal total={importProgress.total} done={importProgress.done} onClose={() => setImportProgress(null)} />}
@@ -272,9 +272,9 @@ export default function AdminPage() {
         ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-6">
         {/* Work orders table */}
-        <div className="lg:col-span-2">
+        <div>
           <Card>
             <CardHeader>
               <CardTitle>{t('admin.woTable')}</CardTitle>
@@ -351,8 +351,8 @@ export default function AdminPage() {
           </Card>
         </div>
 
-        {/* Right column */}
-        <div className="space-y-4">
+        {/* Zones and problems, side by side on wide screens */}
+        <div className="grid items-start gap-6 md:grid-cols-2">
           <Card>
             <CardHeader><CardTitle>{t('admin.zones')}</CardTitle></CardHeader>
             {loading ? <p className="text-sm text-foreground/40">…</p> : (
