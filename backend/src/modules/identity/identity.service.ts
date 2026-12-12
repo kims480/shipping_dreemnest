@@ -27,13 +27,14 @@ export class IdentityService {
     return this.userRepo.find({ where, order: { fullName: 'ASC' } });
   }
 
-  async updateUser(id: string, data: { fullName?: string; role?: string; zoneId?: string | null; active?: boolean }): Promise<User> {
+  async updateUser(id: string, data: { fullName?: string; role?: string; zoneId?: string | null; active?: boolean; password?: string }): Promise<User> {
     const user = await this.userRepo.findOne({ where: { id } });
     if (!user) throw new NotFoundException(`User ${id} not found`);
     if (data.fullName !== undefined) user.fullName = data.fullName;
     if (data.role !== undefined) user.role = data.role as UserRole;
     if ('zoneId' in data) user.zoneId = data.zoneId ?? null;
     if (data.active !== undefined) user.active = data.active;
+    if (data.password) user.passwordHash = await bcrypt.hash(data.password, SALT_ROUNDS);
     return this.userRepo.save(user);
   }
 

@@ -128,7 +128,7 @@ export const api = {
   createUser: (data: { email: string; password: string; fullName: string; role: string; zoneId?: string }) =>
     req<User>('POST', '/auth/register', data),
 
-  updateUser: (id: string, data: { fullName?: string; role?: string; zoneId?: string | null; active?: boolean }) =>
+  updateUser: (id: string, data: { fullName?: string; role?: string; zoneId?: string | null; active?: boolean; password?: string }) =>
     req<User>('PATCH', `/auth/users/${id}`, data),
 
   // ── Analytics ─────────────────────────────────────────────────────────────
