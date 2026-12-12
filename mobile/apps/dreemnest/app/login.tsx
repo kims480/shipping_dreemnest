@@ -3,28 +3,29 @@ import { ActivityIndicator, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Button, Card, ScreenLayout, Text, TextField, useTheme } from "@dreem-nest/shared-ui";
-import { useSession, type LoginFailure } from "@/session";
+import { homeFor, useSession, type LoginFailure } from "@/session";
 import { LanguagePicker } from "@/LanguagePicker";
 
 const FAILURE_KEYS: Record<LoginFailure, string> = {
   credentials: "live.loginError",
   network: "live.networkError",
-  role: "live.notDriver",
+  role: "live.notStaff",
 };
 
-/** Driver login against POST /auth/login; skips straight to jobs when a session is saved. */
-export default function DriverLoginScreen(): React.JSX.Element {
+/** Staff login (drivers, DFPs, operations) against POST /auth/login; each role goes to its own screens. */
+export default function StaffLoginScreen(): React.JSX.Element {
   const { t } = useTranslation();
   const theme = useTheme();
-  const { ready, token, signIn } = useSession();
+  const { ready, token, user, signIn } = useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (ready && token) router.replace("/jobs");
-  }, [ready, token]);
+    const home = user ? homeFor(user.role) : null;
+    if (ready && token && home) router.replace(home);
+  }, [ready, token, user]);
 
   async function handleLogin(): Promise<void> {
     if (!email.trim() || !password) return;
@@ -44,7 +45,7 @@ export default function DriverLoginScreen(): React.JSX.Element {
   }
 
   return (
-    <ScreenLayout header={{ title: t("driver.loginTitle"), subtitle: t("driver.loginSubtitle") }}>
+    <ScreenLayout header={{ title: t("live.staffLogin"), subtitle: t("live.staffLoginSubtitle") }}>
       <Card style={{ gap: theme.spacing.md }}>
         <TextField
           label={t("live.email")}

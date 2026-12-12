@@ -3,16 +3,17 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from "re
 import { router, useFocusEffect } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Card, SlaCountdownChip, Text, WorkOrderTypeChip, palette, useTheme } from "@dreem-nest/shared-ui";
-import { ApiError, backendApi, isOpen, slaState, type ApiWorkOrder } from "@dreem-nest/api-client";
+import { ApiError, backendApi, isOpen, slaState, staffApi, type ApiUser, type ApiWorkOrder } from "@dreem-nest/api-client";
 import { useSession } from "@/session";
 import { slaLabel } from "@/sla";
 
-/** Live list of open work orders (pending / in progress), most urgent first. */
-export default function MyJobsScreen(): React.JSX.Element {
+/** DFP / operations queue: open work orders by SLA urgency, with the assigned driver. */
+export default function DfpQueueScreen(): React.JSX.Element {
   const { t } = useTranslation();
   const theme = useTheme();
   const { token, user, signOut } = useSession();
-  const [jobs, setJobs] = useState<ApiWorkOrder[] | null>(null);
+  const [orders, setOrders] = useState<ApiWorkOrder[] | null>(null);
+  const [drivers, setDrivers] = useState<ApiUser[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,11 +23,9 @@ export default function MyJobsScreen(): React.JSX.Element {
       return;
     }
     try {
-      const all = await backendApi.workOrders(token);
-      const open = all
-        .filter(isOpen)
-        .sort((a, b) => new Date(a.slaDeadline).getTime() - new Date(b.slaDeadline).getTime());
-      setJobs(open);
+      const [all, d] = await Promise.all([backendApi.workOrders(token), staffApi.drivers(token).catch(() => [])]);
+      setOrders(all.filter(isOpen).sort((a, b) => new Date(a.slaDeadline).getTime() - new Date(b.slaDeadline).getTime()));
+      setDrivers(d);
       setError(null);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
@@ -50,7 +49,9 @@ export default function MyJobsScreen(): React.JSX.Element {
     setRefreshing(false);
   }
 
-  if (jobs === null && !error) {
+  const driverName = (id?: string | null) => drivers.find((d) => d.id === id)?.fullName ?? t("live.unassigned");
+
+  if (orders === null && !error) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: theme.colors.background }}>
         <ActivityIndicator color={theme.colors.primary} size="large" />
@@ -61,12 +62,15 @@ export default function MyJobsScreen(): React.JSX.Element {
   return (
     <FlatList
       style={{ backgroundColor: theme.colors.background }}
-      data={jobs ?? []}
-      keyExtractor={(job) => job.id}
+      data={orders ?? []}
+      keyExtractor={(o) => o.id}
       contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.md }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} colors={[theme.colors.primary]} />}
       ListHeaderComponent={
         <View style={{ gap: theme.spacing.xs }}>
+          <Text variant="caption" color={theme.colors.textSecondary}>
+            {t("live.dfpQueueSubtitle")}
+          </Text>
           {user ? (
             <Text variant="caption" color={theme.colors.textSecondary}>
               {t("live.signedInAs", { name: user.fullName })}
@@ -82,15 +86,18 @@ export default function MyJobsScreen(): React.JSX.Element {
       ListEmptyComponent={
         error ? null : (
           <Text variant="body" color={theme.colors.textSecondary}>
-            {t("driver.noJobs")}
+            {t("live.noQueue")}
           </Text>
         )
       }
       renderItem={({ item }) => (
-        <Pressable onPress={() => router.push(`/jobs/${item.id}`)}>
+        <Pressable onPress={() => router.push(`/dfp/${item.id}`)}>
           <Card style={{ gap: theme.spacing.sm }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-              <WorkOrderTypeChip type={item.type === "return" ? "RETURN" : "NEW"} label={t(item.type === "return" ? "woType.RETURN" : "woType.NEW")} />
+              <WorkOrderTypeChip
+                type={item.type === "return" ? "RETURN" : "NEW"}
+                label={t(item.type === "return" ? "woType.RETURN" : "woType.NEW")}
+              />
               <SlaCountdownChip state={slaState(item)} countdownLabel={slaLabel(item, t)} />
             </View>
             <Text variant="h2">{item.reference}</Text>
@@ -98,7 +105,7 @@ export default function MyJobsScreen(): React.JSX.Element {
               {item.endCustomer?.fullName} · {item.deliveryAddress?.city}
             </Text>
             <Text variant="caption" color={theme.colors.primary}>
-              {item.currentStage ? t(`stage.${item.currentStage}`) : ""}
+              {item.currentStage ? t(`stage.${item.currentStage}`) : ""} · {t("live.driverLabel")}: {driverName(item.assignedDriverId)}
             </Text>
           </Card>
         </Pressable>

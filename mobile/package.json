@@ -2,15 +2,14 @@
   "name": "dreem-nest-mobile",
   "private": true,
   "version": "0.1.0",
-  "description": "Dreem Nest mobile monorepo \u2014 Driver, DFP, and End Customer Expo apps built from shared packages.",
+  "description": "Dreem Nest mobile monorepo: one Expo app (customer tracking, plus driver and DFP screens after login) built from shared packages.",
   "workspaces": [
     "apps/*",
     "packages/*"
   ],
   "scripts": {
-    "driver": "npm run start --workspace=@dreem-nest/driver",
-    "dfp": "npm run start --workspace=@dreem-nest/dfp",
-    "customer": "npm run start --workspace=@dreem-nest/end-customer",
+    "start": "npm run start --workspace=@dreem-nest/app",
+    "android": "npm run android --workspace=@dreem-nest/app",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {

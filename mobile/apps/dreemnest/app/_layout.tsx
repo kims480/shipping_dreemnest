@@ -37,12 +37,18 @@ function AppStack(): React.JSX.Element {
         headerTitleStyle: { fontWeight: "700" },
       }}
     >
-      <Stack.Screen name="index" options={{ title: t("driver.loginTitle"), headerShown: false }} />
+      <Stack.Screen name="index" options={{ title: t("common.appName"), headerShown: false }} />
+      <Stack.Screen name="login" options={{ title: t("live.staffLogin"), headerShown: false }} />
       <Stack.Screen
-        name="jobs/index"
+        name="driver/index"
         options={{ title: t("driver.myJobs"), headerBackVisible: false, headerRight: () => <LogoutButton /> }}
       />
-      <Stack.Screen name="jobs/[jobId]" options={{ title: t("driver.jobDetail") }} />
+      <Stack.Screen name="driver/[jobId]" options={{ title: t("driver.jobDetail") }} />
+      <Stack.Screen
+        name="dfp/index"
+        options={{ title: t("live.dfpQueue"), headerBackVisible: false, headerRight: () => <LogoutButton /> }}
+      />
+      <Stack.Screen name="dfp/[woId]" options={{ title: t("live.signOff") }} />
     </Stack>
   );
 }
