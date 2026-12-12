@@ -1,26 +1,59 @@
 import "@dreem-nest/i18n";
-import { Stack } from "expo-router";
+import { Pressable } from "react-native";
+import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ThemeProvider, theme } from "@dreem-nest/shared-ui";
+import { useTranslation } from "react-i18next";
+import { ThemeProvider, Text, theme } from "@dreem-nest/shared-ui";
 import { useSyncRtlWithLocale } from "@dreem-nest/i18n";
+import { SessionProvider, useSession } from "@/session";
 
-export default function RootLayout(): React.JSX.Element {
+function LogoutButton(): React.JSX.Element {
+  const { t } = useTranslation();
+  const { signOut } = useSession();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => {
+        void signOut().then(() => router.replace("/"));
+      }}
+      hitSlop={10}
+    >
+      <Text variant="bodyStrong" color={theme.colors.textOnPrimary}>
+        {t("common.logout")}
+      </Text>
+    </Pressable>
+  );
+}
+
+function AppStack(): React.JSX.Element {
+  const { t } = useTranslation();
   useSyncRtlWithLocale();
 
   return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: theme.colors.primary },
+        headerTintColor: theme.colors.textOnPrimary,
+        headerTitleStyle: { fontWeight: "700" },
+      }}
+    >
+      <Stack.Screen name="index" options={{ title: t("driver.loginTitle"), headerShown: false }} />
+      <Stack.Screen
+        name="jobs/index"
+        options={{ title: t("driver.myJobs"), headerBackVisible: false, headerRight: () => <LogoutButton /> }}
+      />
+      <Stack.Screen name="jobs/[jobId]" options={{ title: t("driver.jobDetail") }} />
+    </Stack>
+  );
+}
+
+export default function RootLayout(): React.JSX.Element {
+  return (
     <ThemeProvider>
-      <StatusBar style="light" />
-      <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: theme.colors.primary },
-          headerTintColor: theme.colors.textOnPrimary,
-          headerTitleStyle: { fontWeight: "700" },
-        }}
-      >
-        <Stack.Screen name="index" options={{ title: "Dreem Nest Driver" }} />
-        <Stack.Screen name="jobs/index" options={{ title: "My Jobs" }} />
-        <Stack.Screen name="jobs/[jobId]" options={{ title: "Job Detail" }} />
-      </Stack>
+      <SessionProvider>
+        <StatusBar style="light" />
+        <AppStack />
+      </SessionProvider>
     </ThemeProvider>
   );
 }
