@@ -2,7 +2,7 @@
   "name": "dreem-nest-mobile",
   "private": true,
   "version": "0.1.0",
-  "description": "Dreem Nest mobile monorepo — Driver, DFP, and End Customer Expo apps built from shared packages.",
+  "description": "Dreem Nest mobile monorepo \u2014 Driver, DFP, and End Customer Expo apps built from shared packages.",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -15,5 +15,9 @@
   },
   "devDependencies": {
     "typescript": "~5.3.3"
+  },
+  "overrides": {
+    "expo-constants": "~16.0.2",
+    "expo-linking": "~6.3.1"
   }
 }

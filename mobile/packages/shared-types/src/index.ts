@@ -158,7 +158,7 @@ export interface Complaint {
 }
 
 /** Locales supported across all three apps — Arabic is the RTL primary. */
-export type SupportedLocale = "ar" | "en";
+export type SupportedLocale = "ar" | "en" | "ur";
 
 /** Auth/session shapes shared by login screens across all three app roles. */
 export type AppRole = "DRIVER" | "DFP" | "END_CUSTOMER";
