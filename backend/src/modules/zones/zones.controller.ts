@@ -1,8 +1,15 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../identity/guards/jwt-auth.guard';
+import { RolesGuard } from '../identity/guards/roles.guard';
+import { Roles, STAFF_ROLES } from '../identity/guards/roles.decorator';
+import { UserRole } from '../identity/entities/user.entity';
 import { ZonesService } from './zones.service';
 
 @ApiTags('zones')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(...STAFF_ROLES)
 @Controller('zones')
 export class ZonesController {
   constructor(private readonly zonesService: ZonesService) {}
@@ -24,6 +31,7 @@ export class ZonesController {
   }
 
   @Post('dfps')
+  @Roles(UserRole.ADMIN)
   createDfp(@Body() body: {
     name: string; phone: string; kind: string; zoneId: string; locationPingIntervalMinutes?: number;
   }) {
@@ -31,6 +39,7 @@ export class ZonesController {
   }
 
   @Patch('dfps/:id')
+  @Roles(UserRole.ADMIN)
   updateDfp(
     @Param('id') id: string,
     @Body() body: { name?: string; phone?: string; kind?: string; active?: boolean; locationPingIntervalMinutes?: number },
@@ -52,6 +61,7 @@ export class ZonesController {
   }
 
   @Patch(':id')
+  @Roles(UserRole.ADMIN)
   updateZone(
     @Param('id') id: string,
     @Body() body: { name?: string; defaultSlaHours?: number },

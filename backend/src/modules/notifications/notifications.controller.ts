@@ -1,5 +1,9 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../identity/guards/jwt-auth.guard';
+import { RolesGuard } from '../identity/guards/roles.guard';
+import { Roles } from '../identity/guards/roles.decorator';
+import { UserRole } from '../identity/entities/user.entity';
 import { NotificationsService } from './notifications.service';
 import { NotificationChannel, NotificationEvent } from './entities/notification-template.entity';
 
@@ -13,11 +17,15 @@ interface DispatchDto {
 }
 
 @ApiTags('notifications')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(UserRole.ADMIN)
 @Controller('notifications')
 export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
   @Post('dispatch')
+  @Roles(UserRole.ADMIN, UserRole.DISPATCH)
   dispatch(@Body() dto: DispatchDto) {
     return this.notificationsService.dispatch(dto);
   }
