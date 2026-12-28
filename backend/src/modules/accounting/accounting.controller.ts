@@ -1,5 +1,9 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../identity/guards/jwt-auth.guard';
+import { RolesGuard } from '../identity/guards/roles.guard';
+import { Roles } from '../identity/guards/roles.decorator';
+import { UserRole } from '../identity/entities/user.entity';
 import { AccountingService } from './accounting.service';
 import { PaymentMethod, PaymentStatus } from './entities/payment.entity';
 
@@ -11,6 +15,9 @@ interface RecordPaymentDto {
 }
 
 @ApiTags('accounting')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(UserRole.ADMIN, UserRole.DISPATCH)
 @Controller('payments')
 export class AccountingController {
   constructor(private readonly accountingService: AccountingService) {}
