@@ -45,6 +45,7 @@ const en = {
   live: {
     staffLogin: "Staff login",
     staffLoginSubtitle: "Drivers and delivery focal points sign in here",
+    privacy: "Privacy policy",
     staffLoginButton: "Staff login",
     notStaff: "This account can't use the mobile app.",
     trackTitle: "Track your shipment",

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Switch, View } from "react-native";
+import { Alert, Linking, Switch, View } from "react-native";
 import { router } from "expo-router";
 import Constants from "expo-constants";
 import { Ionicons } from "@expo/vector-icons";
@@ -135,6 +135,7 @@ export default function More(): React.JSX.Element {
         <InfoRow icon="server-outline" label={t("ui.server")} value={API_CONFIG.BASE_URL.replace(/^https?:\/\//, "")} />
       </Panel>
 
+      <Btn label={t("live.privacy")} kind="outline" icon="shield-checkmark-outline" onPress={() => void Linking.openURL(API_CONFIG.PRIVACY_URL)} />
       <Btn label={t("common.logout")} kind="danger" icon="log-out-outline" onPress={logout} />
 
       <Sheet

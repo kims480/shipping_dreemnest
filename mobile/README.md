@@ -1,6 +1,6 @@
 # Dreem Nest — Mobile
 
-One React Native (Expo SDK 51, TypeScript) app for every mobile user, talking to the
+One React Native (Expo SDK 58, TypeScript) app for every mobile user, talking to the
 live API at `https://dreemnest.dandywaves.com/api`.
 
 - **Customers** land on **Track your shipment** and look up a work order by reference
@@ -37,6 +37,20 @@ Latest, so phones install from `https://github.com/kims480/shipping_dreemnest/re
 The Android `versionCode` is the workflow run number, so each release installs over the
 previous one.
 
+### Google Play
+
+Google Play takes a signed bundle (`.aab`), not the APK. The workflow builds one, as the
+`dreemnest-google-play-aab` artifact on each run, once these repository secrets exist:
+
+| Secret | Value |
+|---|---|
+| `UPLOAD_KEYSTORE_BASE64` | the upload keystore file (key alias `upload`), base64-encoded |
+| `UPLOAD_KEYSTORE_PASSWORD` | its password |
+
+Never commit the keystore. Google holds the final app signing key (Play App Signing), so a
+lost upload key can be reset in Play Console. Play builds and the APKs from GitHub Releases
+are signed with different keys: uninstall one before installing the other.
+
 ## Running locally
 
 ```bash
@@ -45,5 +59,7 @@ npm install
 npm start            # Expo dev server for apps/dreemnest
 npm run typecheck
 ```
+
+Node.js 22.13 or newer is required.
 
 Set `EXPO_PUBLIC_API_URL` to point at another backend (for example a local one).

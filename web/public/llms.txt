@@ -8,6 +8,7 @@
 
 - [Home](https://dreemnest.dandywaves.com/): Overview of the platform and who it serves (Arabic by default; add `?lang=en` for English or `?lang=ur` for Urdu).
 - [Track a delivery](https://dreemnest.dandywaves.com/track): End customers look up a shipment by reference, confirm delivery details, pick a time window, rate the delivery and raise complaints.
+- [Privacy policy](https://dreemnest.dandywaves.com/privacy): What personal data the website and Android app handle, and how to ask for access or deletion.
 
 ## What the platform does
 

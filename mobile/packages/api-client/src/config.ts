@@ -8,4 +8,5 @@
 export const API_CONFIG = {
   BASE_URL: (process.env.EXPO_PUBLIC_API_URL ?? "https://dreemnest.dandywaves.com/api").replace(/\/+$/, ""),
   TIMEOUT_MS: 15000,
+  PRIVACY_URL: "https://dreemnest.dandywaves.com/privacy",
 } as const;

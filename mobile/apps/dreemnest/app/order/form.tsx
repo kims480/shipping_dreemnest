@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Text } from "@dreem-nest/shared-ui";
 import { adminApi, type ApiWorkOrderType } from "@dreem-nest/api-client";
@@ -14,6 +14,7 @@ import { Btn, Choice, Field, Panel, ink } from "@/ui";
 export default function OrderForm(): React.JSX.Element {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { t, i18n } = useTranslation();
+  const insets = useSafeAreaInsets();
   const { token } = useSession();
   const { orders, upsertOrder } = useAppData();
   const existing = id ? orders.find((o) => o.id === id) : undefined;
@@ -79,8 +80,8 @@ export default function OrderForm(): React.JSX.Element {
           {editing ? t("ui.editOrder", { ref: existing?.reference }) : t("ui.newOrder")}
         </Text>
       </View>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: ink.bg }}>
-        <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: ink.bg }}>
+        <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled">
           <Panel title={t("ui.orderSection")}>
             {!editing ? (
               <Choice
