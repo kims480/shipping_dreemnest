@@ -615,8 +615,8 @@ export function Sheet({
 }: PropsWithChildren<{ visible: boolean; title: string; onClose: () => void; footer?: ReactNode }>): React.JSX.Element {
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(20,10,35,0.45)" }} onPress={onClose} />
         <View style={{ backgroundColor: "#fff", borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: "88%", paddingBottom: Math.max(insets.bottom, 12) }}>
           <View style={{ alignItems: "center", paddingTop: 8 }}>

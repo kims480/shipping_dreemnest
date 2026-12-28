@@ -63,7 +63,7 @@ export default function Orders(): React.JSX.Element {
           contentContainerStyle={{ padding: 12, gap: 7, paddingBottom: 96 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} colors={[palette.purple]} />}
           ListHeaderComponent={
-error ? <ErrorNote text={t("live.loadError")} /> : null
+            error ? <ErrorNote text={t("live.loadError")} /> : undefined
           }
           ListEmptyComponent={<Empty icon="file-tray-outline" text={t("ui.noResults")} />}
           renderItem={({ item }) => <OrderCard wo={item} drivers={drivers} onPress={() => router.push(`/order/${item.id}`)} />}

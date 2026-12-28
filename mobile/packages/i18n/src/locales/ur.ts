@@ -45,6 +45,7 @@ const ur = {
   live: {
     staffLogin: "اسٹاف لاگ ان",
     staffLoginSubtitle: "ڈرائیور اور ڈیلیوری فوکل پوائنٹس یہاں سائن ان کریں",
+    privacy: "رازداری کی پالیسی",
     staffLoginButton: "اسٹاف لاگ ان",
     notStaff: "یہ اکاؤنٹ موبائل ایپ استعمال نہیں کر سکتا۔",
     trackTitle: "اپنی شپمنٹ ٹریک کریں",

@@ -12,3 +12,6 @@ npm-debug.*
 *.mobileprovision
 *.orig.*
 .env*.local
+*.keystore
+/apps/*/android/
+/apps/*/ios/

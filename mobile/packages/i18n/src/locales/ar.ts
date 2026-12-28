@@ -45,6 +45,7 @@ const ar = {
   live: {
     staffLogin: "دخول الموظفين",
     staffLoginSubtitle: "يسجّل السائقون ومسؤولو التسليم الدخول من هنا",
+    privacy: "سياسة الخصوصية",
     staffLoginButton: "دخول الموظفين",
     notStaff: "لا يمكن استخدام هذا الحساب في تطبيق الجوال.",
     trackTitle: "تتبّع شحنتك",

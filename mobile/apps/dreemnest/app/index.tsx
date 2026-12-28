@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Linking, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Button, Card, ScreenLayout, Text, TextField, WorkOrderTypeChip, palette, useTheme } from "@dreem-nest/shared-ui";
-import { ApiError, backendApi, type ApiTrackedOrder } from "@dreem-nest/api-client";
+import { API_CONFIG, ApiError, backendApi, type ApiTrackedOrder } from "@dreem-nest/api-client";
 import { homeFor, useSession } from "@/session";
 import { LanguagePicker } from "@/LanguagePicker";
 import { StageList } from "@/StageList";
@@ -83,6 +83,7 @@ export default function TrackScreen(): React.JSX.Element {
 
       <LanguagePicker />
       <Button label={t("live.staffLoginButton")} variant="ghost" onPress={() => router.push("/login")} />
+      <Button label={t("live.privacy")} variant="ghost" onPress={() => void Linking.openURL(API_CONFIG.PRIVACY_URL)} />
     </ScreenLayout>
   );
 }

@@ -1,5 +1,7 @@
 import { useEffect } from "react";
+import type { ColorValue } from "react-native";
 import { Tabs, router } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { useSession } from "@/session";
@@ -14,6 +16,7 @@ export default function AppTabs(): React.JSX.Element | null {
   const { t } = useTranslation();
   const { ready, token, user } = useSession();
   const { problems } = useAppData();
+  const insets = useSafeAreaInsets();
   const driver = user?.role === "driver";
   const openProblems = problems.filter((p) => p.status !== "resolved").length;
 
@@ -25,8 +28,8 @@ export default function AppTabs(): React.JSX.Element | null {
 
   const icon =
     (name: keyof typeof Ionicons.glyphMap) =>
-    ({ color, focused }: { color: string; focused: boolean }) => (
-      <Ionicons name={(focused ? name : `${String(name)}-outline`) as keyof typeof Ionicons.glyphMap} size={21} color={color} />
+    ({ color, focused }: { color: ColorValue; focused: boolean }) => (
+      <Ionicons name={(focused ? name : `${String(name)}-outline`) as keyof typeof Ionicons.glyphMap} size={21} color={color as string} />
     );
 
   return (
@@ -35,7 +38,7 @@ export default function AppTabs(): React.JSX.Element | null {
         headerShown: false,
         tabBarActiveTintColor: ink.hero,
         tabBarInactiveTintColor: ink.faint,
-        tabBarStyle: { height: 58, paddingBottom: 7, paddingTop: 5, borderTopColor: ink.line, backgroundColor: "#fff" },
+        tabBarStyle: { height: 58 + insets.bottom, paddingBottom: 7 + insets.bottom, paddingTop: 5, borderTopColor: ink.line, backgroundColor: "#fff" },
         tabBarLabelStyle: { fontSize: 10.5, fontWeight: "700" },
         tabBarBadgeStyle: { backgroundColor: "#C93A3A", fontSize: 10 },
       }}

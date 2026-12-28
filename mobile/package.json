@@ -13,10 +13,6 @@
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {
-    "typescript": "~5.3.3"
-  },
-  "overrides": {
-    "expo-constants": "~16.0.2",
-    "expo-linking": "~6.3.1"
+    "typescript": "~6.0.0"
   }
 }

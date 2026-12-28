@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Text, palette } from "@dreem-nest/shared-ui";
 import { adminApi, backendApi, isOpen, nextStage, slaState, staffApi, type ApiProblem, type ApiWorkOrder } from "@dreem-nest/api-client";
@@ -20,6 +20,7 @@ type Busy = "advance" | "assign" | "signoff" | "cancel" | "delete" | "problem" |
 export default function OrderDetail(): React.JSX.Element {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, i18n } = useTranslation();
+  const insets = useSafeAreaInsets();
   const { token, user } = useSession();
   const { orders, drivers, problems, setProblems, upsertOrder, removeOrder } = useAppData();
   const staff = isStaff(user?.role);
@@ -201,7 +202,7 @@ export default function OrderDetail(): React.JSX.Element {
 
       <ScrollView
         style={{ flex: 1, backgroundColor: ink.bg }}
-        contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 110 }}
+        contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 110 + insets.bottom }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -283,7 +284,7 @@ export default function OrderDetail(): React.JSX.Element {
       </ScrollView>
 
       {open ? (
-        <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 8, padding: 12, paddingBottom: 18, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: ink.line }}>
+        <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 8, padding: 12, paddingBottom: 18 + insets.bottom, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: ink.line }}>
           {upcoming ? (
             <Btn
               label={t("live.advanceTo", { stage: t(`stage.${upcoming}`) })}

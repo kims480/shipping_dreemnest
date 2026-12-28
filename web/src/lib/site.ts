@@ -4,6 +4,9 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://dreemnest.
 export const SITE_NAME = 'Dreem Nest';
 export const SITE_NAME_AR = 'دريم نست';
 
+/** Shown on the privacy page. Google Play requires a working contact there before release. */
+export const SUPPORT_EMAIL = '';
+
 export const SITE_TITLE = 'دريم نست | Dreem Nest — منصة التوصيل والتنفيذ في الرياض';
 export const SITE_DESCRIPTION =
   'منصة موحّدة للتوصيل للميل الأخير والتنفيذ في الرياض: طلبات العمل، التتبّع اللحظي، نقاط التسليم، مستوى الخدمة، والدفع عند الاستلام.';
@@ -25,7 +28,7 @@ export const PRIVATE_PATHS = [
 ];
 
 /** Public pages that belong in the sitemap. */
-export const PUBLIC_PATHS = ['/', '/track'];
+export const PUBLIC_PATHS = ['/', '/track', '/privacy'];
 
 /** Locale alternates. The UI language is picked client-side; ?lang= preselects it. */
 export function languageAlternates(path: string) {
